@@ -207,10 +207,11 @@
         .money-txt { color: #4ade80; font-weight: 900; }
         .score-blue { color: #60a5fa; }
         .score-red { color: #f87171; }
-        .hud-actions { display: flex; gap: 5px; pointer-events: auto; }
+        .hud-actions { display: flex; gap: 5px; pointer-events: auto; position: relative; z-index: 9999; }
         .hud-top-btn {
             background: rgba(15,23,42,0.82); color: #f8fafc; border: 1px solid rgba(255,255,255,0.28);
-            border-radius: 8px; padding: 6px 9px; font-size: 10px; font-weight: 900; cursor: pointer; touch-action: manipulation;
+            border-radius: 8px; padding: 6px 9px; font-size: 10px; font-weight: 900; cursor: pointer;
+            touch-action: manipulation; pointer-events: auto; position: relative; z-index: 9999;
         }
         .hud-top-btn.buy { background: rgba(22,163,74,0.88); border-color: #86efac; }
         #fpsBadge {
@@ -294,6 +295,19 @@
         #buyMenu {
             position: fixed; inset: 0; z-index: 80000; background: rgba(2,6,23,0.82); backdrop-filter: blur(10px);
             display: flex; align-items: center; justify-content: center; padding: 12px; pointer-events: auto;
+            touch-action: manipulation;
+        }
+        .buy-card {
+            width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto;
+            background: rgba(15,23,42,0.95); border: 1.5px solid rgba(251,191,36,0.45);
+            border-radius: 16px; padding: 14px; position: relative; z-index: 80001; pointer-events: auto;
+        }
+        .buy-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .buy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; margin-bottom: 8px; }
+        .buy-item {
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16);
+            border-radius: 9px; padding: 7px 6px; text-align: center; cursor: pointer;
+            touch-action: manipulation; pointer-events: auto;
         }
         .buy-card {
             width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto;
@@ -511,8 +525,8 @@
                 <span class="score-red"><span id="scoreRed">0</span> KIRMIZI</span>
             </div>
             <div class="hud-actions">
-                <button class="hud-top-btn buy" onclick="window.appToggleBuyMenu()">SATIN AL ($)</button>
-                <button class="hud-top-btn" onclick="window.appExitToLobby()">MENÜ</button>
+                <button id="buyBtn" class="hud-top-btn buy" onclick="window.appToggleBuyMenu()" ontouchend="event.stopPropagation(); event.preventDefault(); window.appToggleBuyMenu();">SATIN AL ($)</button>
+                <button id="menuHudBtn" class="hud-top-btn" onclick="window.appExitToLobby()" ontouchend="event.stopPropagation(); event.preventDefault(); window.appExitToLobby();">MENÜ</button>
             </div>
         </div>
         <div id="fpsBadge">60 FPS</div>
@@ -1419,7 +1433,10 @@
         // ---------- KONTROLLER (MOBİL + PC + JİROSKOP) ----------
         function bindControls() {
             const joy = document.getElementById('joystickZone'), knob = document.getElementById('joystickKnob');
-            let joyId = null;
+            let joyTouchId = null;
+            let lookTouchId = null;
+            let lx = 0, ly = 0;
+
             const handleJoy = (t) => {
                 const r = joy.getBoundingClientRect();
                 const dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
@@ -1427,86 +1444,199 @@
                 joyX = Math.cos(ang) * (cl / max); joyY = Math.sin(ang) * (cl / max);
                 knob.style.transform = `translate(calc(-50% + ${Math.cos(ang) * cl}px), calc(-50% + ${Math.sin(ang) * cl}px))`;
             };
-            joy.addEventListener('touchstart', e => { e.preventDefault(); joyId = e.changedTouches[0].identifier; handleJoy(e.changedTouches[0]); }, { passive: false });
+
+            joy.addEventListener('touchstart', e => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (joyTouchId !== null) return;
+                const t = e.changedTouches[0];
+                if (!t) return;
+                joyTouchId = t.identifier;
+                handleJoy(t);
+            }, { passive: false });
+
             joy.addEventListener('touchmove', e => {
                 e.preventDefault();
-                for (let t of e.changedTouches) if (t.identifier === joyId) handleJoy(t);
+                e.stopPropagation();
+                if (joyTouchId === null) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    if (t.identifier === joyTouchId) {
+                        handleJoy(t);
+                        break;
+                    }
+                }
             }, { passive: false });
-            const endJoy = () => { joyId = null; joyX = 0; joyY = 0; knob.style.transform = 'translate(-50%,-50%)'; };
-            joy.addEventListener('touchend', endJoy); joy.addEventListener('touchcancel', endJoy);
 
-            // Look swipe
+            const endJoy = e => {
+                if (joyTouchId === null) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === joyTouchId) {
+                        joyTouchId = null;
+                        joyX = 0; joyY = 0;
+                        knob.style.transform = 'translate(-50%,-50%)';
+                        break;
+                    }
+                }
+            };
+            joy.addEventListener('touchend', endJoy);
+            joy.addEventListener('touchcancel', endJoy);
+
+            // True Multi-Touch Look Swipe (independent lookTouchId)
             const look = document.getElementById('lookZone');
-            let lx = 0, ly = 0;
-            look.addEventListener('touchstart', e => { lx = e.touches[0].clientX; ly = e.touches[0].clientY; }, { passive: true });
-            look.addEventListener('touchmove', e => {
+            look.addEventListener('touchstart', e => {
                 if (!gameRunning || buyMenuOpen) return;
-                e.preventDefault();
-                const tx = e.touches[0].clientX, ty = e.touches[0].clientY;
-                const mul = (isAds ? settings.adsSens : settings.sens) * 0.0045;
-                yaw -= (tx - lx) * mul;
-                pitch = Math.max(-1.2, Math.min(1.2, pitch - (ty - ly) * mul * (settings.invertY ? -1 : 1)));
-                lx = tx; ly = ty;
+                if (lookTouchId !== null) return;
+                const t = e.changedTouches[0];
+                if (!t) return;
+                lookTouchId = t.identifier;
+                lx = t.clientX;
+                ly = t.clientY;
+            }, { passive: true });
+
+            look.addEventListener('touchmove', e => {
+                if (!gameRunning || buyMenuOpen || lookTouchId === null) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    if (t.identifier === lookTouchId) {
+                        e.preventDefault();
+                        const mul = (isAds ? settings.adsSens : settings.sens) * 0.0045;
+                        yaw -= (t.clientX - lx) * mul;
+                        pitch = Math.max(-1.2, Math.min(1.2, pitch - (t.clientY - ly) * mul * (settings.invertY ? -1 : 1)));
+                        lx = t.clientX;
+                        ly = t.clientY;
+                        break;
+                    }
+                }
             }, { passive: false });
 
-            const bFire = document.getElementById('btnFire');
-            bFire.addEventListener('touchstart', e => { e.preventDefault(); isFiring = true; triggerPlayerFire(); }, { passive: false });
-            bFire.addEventListener('touchend', () => { isFiring = false; });
-            bFire.addEventListener('mousedown', () => { isFiring = true; triggerPlayerFire(); });
-            bFire.addEventListener('mouseup', () => { isFiring = false; });
+            const endLook = e => {
+                if (lookTouchId === null) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === lookTouchId) {
+                        lookTouchId = null;
+                        break;
+                    }
+                }
+            };
+            look.addEventListener('touchend', endLook);
+            look.addEventListener('touchcancel', endLook);
 
-            document.getElementById('btnReload').addEventListener('touchstart', e => { e.preventDefault(); triggerReload(); }, { passive: false });
-            document.getElementById('btnReload').addEventListener('click', triggerReload);
-            document.getElementById('btnJump').addEventListener('touchstart', e => { e.preventDefault(); if (onGround) { vy = 7.2; onGround = false; } }, { passive: false });
-            document.getElementById('btnGrenade').addEventListener('touchstart', e => { e.preventDefault(); window.appSwitchSlot('grenade'); triggerPlayerFire(); }, { passive: false });
-            const bAds = document.getElementById('btnAds');
-            bAds.addEventListener('touchstart', e => {
-                e.preventDefault();
-                if (settings.adsMode === 'hold') isAds = true; else isAds = !isAds;
+            // Fire button (multi-touch safe)
+            const btnFire = document.getElementById('btnFire');
+            btnFire.addEventListener('touchstart', e => {
+                e.preventDefault(); e.stopPropagation();
+                isFiring = true;
+                if (activeSlot === 'grenade') triggerPlayerFire();
             }, { passive: false });
-            bAds.addEventListener('touchend', () => {
-                if (settings.adsMode === 'hold') isAds = false;
-                if (settings.sniperMode === 'release' && WEAPONS[ownedPrimary] && WEAPONS[ownedPrimary].sniper && activeSlot === 'primary') triggerPlayerFire();
+            btnFire.addEventListener('touchend', e => {
+                e.preventDefault(); e.stopPropagation();
+                isFiring = false;
+            }, { passive: false });
+            btnFire.addEventListener('mousedown', e => {
+                e.stopPropagation(); isFiring = true;
+                if (activeSlot === 'grenade') triggerPlayerFire();
             });
+            window.addEventListener('mouseup', () => { isFiring = false; });
 
-            // PC Keyboard & Mouse
+            // Reload, Jump, ADS, Grenade buttons
+            const btnReload = document.getElementById('btnReload');
+            btnReload.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); triggerReload(); }, { passive: false });
+            btnReload.addEventListener('click', e => { e.stopPropagation(); triggerReload(); });
+
+            const btnJump = document.getElementById('btnJump');
+            btnJump.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); if (onGround) { vy = 7.4; onGround = false; } }, { passive: false });
+            btnJump.addEventListener('click', e => { e.stopPropagation(); if (onGround) { vy = 7.4; onGround = false; } });
+
+            const btnAds = document.getElementById('btnAds');
+            btnAds.addEventListener('touchstart', e => {
+                e.preventDefault(); e.stopPropagation();
+                if (settings.adsMode === 'hold') isAds = true;
+                else isAds = !isAds;
+            }, { passive: false });
+            btnAds.addEventListener('touchend', e => {
+                e.preventDefault(); e.stopPropagation();
+                const curW = WEAPONS[activeSlot === 'primary' ? ownedPrimary : ownedSecondary];
+                if (settings.sniperMode === 'release' && isAds && curW && curW.sniper && activeSlot === 'primary') {
+                    triggerPlayerFire();
+                    isAds = false;
+                } else if (settings.adsMode === 'hold') {
+                    isAds = false;
+                }
+            }, { passive: false });
+            btnAds.addEventListener('click', e => { e.stopPropagation(); if (settings.adsMode !== 'hold') isAds = !isAds; });
+
+            const btnGren = document.getElementById('btnGrenade');
+            btnGren.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); window.appSwitchSlot('grenade'); triggerPlayerFire(); }, { passive: false });
+            btnGren.addEventListener('click', e => { e.stopPropagation(); window.appSwitchSlot('grenade'); triggerPlayerFire(); });
+
+            // Keyboard & Desktop Mouse Support
             window.addEventListener('keydown', e => {
                 keys[e.code] = true;
-                if (!gameRunning && !buyMenuOpen) return;
+                if (!gameRunning) return;
                 if (e.code === 'KeyB') window.appToggleBuyMenu();
                 if (e.code === 'Escape' && buyMenuOpen) window.appToggleBuyMenu(false);
                 if (e.code === 'KeyR') triggerReload();
-                if (e.code === 'KeyG') { window.appSwitchSlot('grenade'); triggerPlayerFire(); }
+                if (e.code === 'Space' && onGround) { vy = 7.4; onGround = false; }
                 if (e.code === 'Digit1') window.appSwitchSlot('primary');
                 if (e.code === 'Digit2') window.appSwitchSlot('secondary');
                 if (e.code === 'Digit3') window.appSwitchSlot('knife');
-                if (e.code === 'Digit4') window.appSwitchSlot('grenade');
-                if (e.code === 'Space' && onGround) { vy = 7.2; onGround = false; }
+                if (e.code === 'Digit4' || e.code === 'KeyG') window.appSwitchSlot('grenade');
             });
             window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-            window.addEventListener('deviceorientation', e => {
-                if (!gameRunning || settings.gyroMode === 'off') return;
-                if (settings.gyroMode === 'scope' && !isAds) return;
-                if (e.gamma != null) yaw -= e.gamma * 0.00045 * settings.gyroSens;
+            const gCan = document.getElementById('gameCanvas');
+            gCan.addEventListener('mousedown', e => {
+                if (!gameRunning || buyMenuOpen) return;
+                if (e.button === 0 && document.pointerLockElement === gCan) isFiring = true;
+                else if (e.button === 2) isAds = !isAds;
+                else if (gCan.requestPointerLock) gCan.requestPointerLock();
+            });
+            gCan.addEventListener('contextmenu', e => e.preventDefault());
+            window.addEventListener('mousemove', e => {
+                if (!gameRunning || buyMenuOpen || document.pointerLockElement !== gCan) return;
+                const mul = (isAds ? settings.adsSens : settings.sens) * 0.0022;
+                yaw -= e.movementX * mul;
+                pitch = Math.max(-1.2, Math.min(1.2, pitch - e.movementY * mul * (settings.invertY ? -1 : 1)));
             });
 
+            // Gyroscope Support
+            window.addEventListener('deviceorientation', e => {
+                if (!gameRunning || buyMenuOpen || settings.gyroMode === 'off') return;
+                if (settings.gyroMode === 'scope' && !isAds) return;
+                if (e.gamma !== null && e.beta !== null) {
+                    const gMul = settings.gyroSens * 0.00045;
+                    yaw -= e.gamma * gMul;
+                    pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.beta - 45) * gMul * (settings.invertY ? -1 : 1)));
+                }
+            }, true);
+
+            // Resize Handler
             window.addEventListener('resize', () => {
                 const w = window.innerWidth, h = window.innerHeight;
-                if (lobbyRenderer) { lobbyCam.aspect = w / h; lobbyCam.updateProjectionMatrix(); lobbyRenderer.setSize(w, h); }
-                if (gameRenderer) { camera.aspect = w / h; camera.updateProjectionMatrix(); gameRenderer.setSize(w, h); }
+                if (lobbyRenderer && lobbyCam) {
+                    lobbyCam.aspect = w / h; lobbyCam.updateProjectionMatrix();
+                    lobbyRenderer.setSize(w, h);
+                }
+                if (gameRenderer && camera) {
+                    camera.aspect = w / h; camera.updateProjectionMatrix();
+                    gameRenderer.setSize(w, h);
+                }
             });
         }
 
-        // ---------- ANA DÖNGÜ (RENDER & AI) ----------
+        // ---------- ANA DÖNGÜ (ANIMATE) ----------
         let lastTime = performance.now(), fpsFrames = 0, fpsLast = performance.now();
         function animate(now) {
             requestAnimationFrame(animate);
-            const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
             fpsFrames++;
-            if (now - fpsLast > 600) {
-                const badge = document.getElementById('fpsBadge');
-                if (badge) badge.textContent = Math.round(fpsFrames * 1000 / (now - fpsLast)) + ' FPS';
+            if (now - fpsLast >= 500) {
+                const fps = Math.round(fpsFrames * 1000 / (now - fpsLast));
+                const fb = document.getElementById('fpsBadge');
+                if (fb) fb.textContent = fps + ' FPS';
                 fpsFrames = 0; fpsLast = now;
             }
 
