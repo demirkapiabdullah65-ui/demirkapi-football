@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#090d16">
 <link rel="manifest" id="pwaManifest">
-<title>Çöl Operasyonu 3D - Modern Menü v4.5</title>
+<title>Çöl Operasyonu 3D - Modern Menü v5 FX</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
@@ -20,7 +20,6 @@
 
   #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; touch-action: none; }
 
-  /* ===== MODERN ANA MENÜ ===== */
   #menuOverlay {
     position: fixed; inset: 0; z-index: 9999;
     display: grid; grid-template-columns: 1.15fr 0.85fr;
@@ -53,7 +52,6 @@
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
   .sub { font-size: 12px; color: #94a3b8; margin: 0; }
-
   .menu-group { display: flex; flex-direction: column; gap: 5px; }
   .menu-label { font-size: 10px; font-weight: 800; color: #cbd5e1; letter-spacing: 1px; text-transform: uppercase; }
   .row-pills { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -62,12 +60,10 @@
     color: #e2e8f0; padding: 7px 12px; border-radius: 10px;
     font-weight: 700; font-size: 11px; cursor: pointer; transition: 0.16s ease;
   }
-  .pill:hover { background: rgba(255,255,255,0.12); }
   .pill.active {
     background: linear-gradient(135deg, #f59e0b, #ea580c);
     border-color: #fde68a; color: #090d16; box-shadow: 0 4px 14px rgba(245,158,11,0.35);
   }
-
   .menu-footer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
   #startBtn {
     flex: 1; min-width: 170px;
@@ -75,9 +71,7 @@
     color: #090d16; border: 1px solid #fef08a; border-radius: 14px;
     padding: 13px 28px; font-size: 18px; font-weight: 900; letter-spacing: 1.4px;
     cursor: pointer; box-shadow: 0 12px 30px rgba(245,158,11,0.42);
-    transition: transform 0.12s ease;
   }
-  #startBtn:active { transform: scale(0.97); }
   .stat-mini {
     background: rgba(2,6,23,0.65); border: 1px solid rgba(255,255,255,0.12);
     border-radius: 12px; padding: 8px 12px; font-size: 11px; color: #cbd5e1;
@@ -99,30 +93,25 @@
     animation: pulseRing 3s ease-in-out infinite;
   }
   @keyframes pulseRing { 0%,100% { opacity: 0.7; transform: perspective(300px) rotateX(62deg) scale(1); } 50% { opacity: 1; transform: perspective(300px) rotateX(62deg) scale(1.06); } }
-
   .operator-wrap {
     position: relative; z-index: 2; width: 230px; height: 360px; margin-bottom: 34px;
     animation: breathe 3.4s ease-in-out infinite;
     filter: drop-shadow(0 18px 24px rgba(0,0,0,0.65));
   }
   @keyframes breathe { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
-
   .op-card-tag {
     position: absolute; top: 14px; left: 14px; right: 14px;
     display: flex; justify-content: space-between; align-items: center;
     background: rgba(2,6,23,0.68); backdrop-filter: blur(8px);
-    border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 7px 11px;
-    font-size: 11px;
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 7px 11px; font-size: 11px;
   }
   .op-card-tag b { color: #fbbf24; }
-
   @media (max-width: 780px) {
     #menuOverlay { grid-template-columns: 1fr; align-items: start; padding-top: 12px; }
     .menu-right { height: 250px; order: -1; }
     .operator-wrap { transform: scale(0.68); margin-bottom: -18px; }
   }
 
-  /* ===== OYUN İÇİ HUD ===== */
   #hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; display: none; }
   #hud.active { display: block; }
   .hud-top { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
@@ -143,7 +132,6 @@
   #capBarWrap { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); width: 170px; background: rgba(15,23,42,0.88); border: 1px solid rgba(251,191,36,0.55); border-radius: 8px; padding: 3px 6px; font-size: 10px; font-weight: 800; text-align: center; display: none; }
   #capBar { height: 5px; background: #fbbf24; width: 0%; border-radius: 4px; margin-top: 2px; }
 
-  /* NİŞANGÂH PROFİLLERİ */
   #crosshair { position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; transform: translate(-50%, -50%); pointer-events: none; transition: transform 0.06s; }
   .ch-h, .ch-v, .ch-dot { position: absolute; background: #4ade80; box-shadow: 0 0 3px #000; }
   .ch-h { top: 12px; left: 2px; width: 22px; height: 2px; }
@@ -152,7 +140,6 @@
   #crosshair.style-dot .ch-h, #crosshair.style-dot .ch-v { display: none; }
   #crosshair.style-dot .ch-dot { display: block; }
   #crosshair.style-t .ch-v { top: 12px; height: 12px; }
-  #crosshair.style-dyn .ch-h { transition: left 0.06s, width 0.06s; }
   #crosshair.style-dyn.expand { transform: translate(-50%, -50%) scale(1.45); }
 
   #scopeOverlay { position: fixed; inset: 0; z-index: 16; pointer-events: none; display: none; background: radial-gradient(circle, transparent 28%, rgba(0,0,0,0.94) 54%); }
@@ -220,12 +207,11 @@
   <button type="button" class="mini-btn gold" onclick="toggleHudEdit(false)">KAYDET</button>
 </div>
 
-<!-- ===== MODERN ANA MENÜ ===== -->
 <div id="menuOverlay">
   <div class="menu-left">
-    <span class="menu-badge">● TAKTİKSEL FPS • V4.5 ULTRA</span>
+    <span class="menu-badge">● TAKTİKSEL FPS • V5 FX</span>
     <h1 class="title">ÇÖL OPERASYONU 3D</h1>
-    <p class="sub">Haritayı, modu ve hava koşulunu seç; operatörünü kuşanıp sahaya in.</p>
+    <p class="sub">Dokulu duvarlar, ortam parçacıkları, namlu ışığı ve mermi kıvılcımlarıyla yenilendi.</p>
 
     <div class="menu-group">
       <div class="menu-label">Oyun Modu</div>
@@ -268,19 +254,12 @@
       <span>OPERATÖR: <b>KOMANDO-01</b></span>
       <span id="menuSkinLabel" style="color:#38bdf8;font-weight:800;">Standart</span>
     </div>
-
     <div class="operator-wrap">
       <svg viewBox="0 0 230 360" width="230" height="360" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="armorGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/>
-          </linearGradient>
-          <linearGradient id="vestGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#b45309"/><stop offset="100%" stop-color="#78350f"/>
-          </linearGradient>
-          <linearGradient id="visorGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#fde047"/>
-          </linearGradient>
+          <linearGradient id="armorGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+          <linearGradient id="vestGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b45309"/><stop offset="100%" stop-color="#78350f"/></linearGradient>
+          <linearGradient id="visorGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#fde047"/></linearGradient>
         </defs>
         <rect x="76" y="220" width="32" height="106" rx="12" fill="url(#armorGrad)"/>
         <rect x="122" y="220" width="32" height="106" rx="12" fill="url(#armorGrad)"/>
@@ -314,7 +293,6 @@
   </div>
 </div>
 
-<!-- OYUN İÇİ HUD -->
 <div id="hud">
   <div class="hud-top">
     <div class="hud-left-col">
@@ -326,9 +304,7 @@
       <canvas id="minimap" width="96" height="96"></canvas>
       <div class="badge" id="dpsText">DPS: 0 | Seri: 0</div>
     </div>
-
     <div class="badge" id="scoreText">MAVİ 0 - KIRMIZI 0 | $800</div>
-
     <div class="hud-actions">
       <button type="button" class="mini-btn gold" onclick="toggleModal('buyModal', true)">MAĞAZA</button>
       <button type="button" class="mini-btn" onclick="toggleModal('statsModal', true)">İSTAT/Özet</button>
@@ -378,99 +354,10 @@
   </div>
 </div>
 
-<!-- MODALLAR -->
-<div id="buyModal" class="modal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <strong style="color:#fbbf24;">MAĞAZA & KASA (<span id="buyMoney">$800</span>)</strong>
-      <button type="button" class="mini-btn" onclick="toggleModal('buyModal', false)">KAPAT</button>
-    </div>
-    <div class="buy-grid">
-      <button type="button" class="buy-item" onclick="buyWeapon('ak47', 2700)"><strong>AK-47</strong><span>$2700</span></button>
-      <button type="button" class="buy-item" onclick="buyWeapon('m4a1', 3100)"><strong>M4A1</strong><span>$3100</span></button>
-      <button type="button" class="buy-item" onclick="buyWeapon('awp', 4750)"><strong>AWP</strong><span>$4750</span></button>
-      <button type="button" class="buy-item" onclick="buyWeapon('m870', 1200)"><strong>M870</strong><span>$1200</span></button>
-      <button type="button" class="buy-item" onclick="buyWeapon('armor', 650)"><strong>Zırh+Can</strong><span>$650</span></button>
-      <button type="button" class="buy-item" onclick="openCase()" style="border-color:#a855f7;"><strong>🎁 Kasa</strong><span>$500</span></button>
-      <button type="button" class="buy-item" onclick="trialSkin()" style="border-color:#38bdf8;"><strong>🧪 Desen Kirala</strong><span>1 Raund</span></button>
-      <button type="button" class="buy-item" onclick="spinWheel()" style="border-color:#22c55e;"><strong>🎡 Şans Çarkı</strong><span>Ücretsiz</span></button>
-    </div>
-    <div style="margin-top:10px;font-size:11px;color:#cbd5e1;font-weight:700;">Desenler:</div>
-    <div class="skin-row" id="skinList"></div>
-  </div>
-</div>
-
-<div id="statsModal" class="modal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <strong style="color:#fbbf24;">İSTATİSTİK, ÖZET & ISI HARİTASI</strong>
-      <button type="button" class="mini-btn" onclick="toggleModal('statsModal', false)">KAPAT</button>
-    </div>
-    <div class="stat-grid">
-      <div class="stat-card"><b id="stKills">0</b>Öldürme</div>
-      <div class="stat-card"><b id="stDeaths">0</b>Ölüm</div>
-      <div class="stat-card"><b id="stKD">0.00</b>K/D</div>
-      <div class="stat-card"><b id="stHS">0%</b>Headshot</div>
-      <div class="stat-card"><b id="stStreak">0</b>En İyi Seri</div>
-      <div class="stat-card"><b id="stMVP">0</b>MVP/Dalga</div>
-    </div>
-    <canvas id="heatmapCanvas" width="240" height="140" style="width:100%;max-height:150px;background:#020617;border:1px solid #334155;border-radius:10px;margin-bottom:10px;"></canvas>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
-      <button type="button" class="mini-btn gold" onclick="exportBackup()">JSON YEDEK</button>
-      <button type="button" class="mini-btn" onclick="document.getElementById('importFile').click()">JSON YÜKLE</button>
-      <button type="button" class="mini-btn" onclick="copyHudCode()">HUD KODU</button>
-      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
-    </div>
-  </div>
-</div>
-
-<!-- RAUND / MAÇ SONU ÖZET KARTI -->
-<div id="summaryModal" class="modal">
-  <div class="modal-box" style="text-align:center;">
-    <div class="modal-head">
-      <strong style="color:#fbbf24;">🏆 RAUND ÖZET KARTI</strong>
-      <button type="button" class="mini-btn" onclick="closeSummary()">DEVAM</button>
-    </div>
-    <div style="font-size:18px;font-weight:900;color:#fde68a;margin-bottom:10px;" id="sumTitle">RAUND KAZANILDI!</div>
-    <div class="stat-grid">
-      <div class="stat-card"><b id="sumMVP">KOMANDO-01</b>MVP</div>
-      <div class="stat-card"><b id="sumDmg">0</b>Toplam Hasar</div>
-      <div class="stat-card"><b id="sumDist">0m</b>En Uzun Vuruş</div>
-      <div class="stat-card"><b id="sumHS">0</b>Headshot</div>
-      <div class="stat-card"><b id="sumLoot">0</b>Toplanan Kutu</div>
-      <div class="stat-card"><b id="sumReward">+$1200</b>Kredi Ödülü</div>
-    </div>
-    <button type="button" class="mini-btn gold" style="padding:10px 26px;font-size:12px;" onclick="closeSummary()">SONRAKİ RAUND</button>
-  </div>
-</div>
-
-<div id="settingsModal" class="modal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <strong style="color:#fbbf24;">AYARLAR & ERİŞİLEBİLİRLİK</strong>
-      <button type="button" class="mini-btn" onclick="toggleModal('settingsModal', false)">KAPAT</button>
-    </div>
-    <div class="setting-row"><span>Hassasiyet</span><input type="range" min="0.4" max="2.2" step="0.1" value="1.0" oninput="sensMult=parseFloat(this.value)"></div>
-    <div class="setting-row"><span>Nişangâh Profili</span>
-      <select id="chStyleSel" onchange="setCrosshairStyle(this.value)" style="background:#1e293b;color:#fff;border-radius:6px;padding:4px;">
-        <option value="classic">Klasik</option>
-        <option value="dot">Nokta</option>
-        <option value="t">T-Şekli</option>
-        <option value="dyn">Dinamik</option>
-      </select>
-    </div>
-    <div class="setting-row"><span>Harita Yankı Efekti</span><button type="button" class="mini-btn active" id="echoBtn" onclick="toggleEcho()">AÇIK</button></div>
-    <div class="setting-row"><span>FPS Sınırı</span>
-      <select onchange="fpsCap=parseInt(this.value,10)" style="background:#1e293b;color:#fff;border-radius:6px;padding:4px;">
-        <option value="60">60 FPS</option><option value="120">120 FPS</option>
-      </select>
-    </div>
-    <div class="setting-row"><span>Renk Körü Paleti</span><button type="button" class="mini-btn" onclick="document.body.classList.toggle('colorblind')">AÇ/KAPA</button></div>
-    <div class="setting-row"><span>Solak HUD</span><button type="button" class="mini-btn" onclick="document.body.classList.toggle('left-handed')">AÇ/KAPA</button></div>
-    <div class="setting-row"><span>Kompakt Butonlar</span><button type="button" class="mini-btn" onclick="document.body.classList.toggle('compact-hud')">AÇ/KAPA</button></div>
-    <div class="setting-row"><span>Gamepad Durumu</span><span id="gpStatus">Bağlı değil</span></div>
-  </div>
-</div>
+<div id="buyModal" class="modal"><div class="modal-box"><div class="modal-head"><strong style="color:#fbbf24;">MAĞAZA & KASA (<span id="buyMoney">$800</span>)</strong><button type="button" class="mini-btn" onclick="toggleModal('buyModal', false)">KAPAT</button></div><div class="buy-grid"><button type="button" class="buy-item" onclick="buyWeapon('ak47', 2700)"><strong>AK-47</strong><span>$2700</span></button><button type="button" class="buy-item" onclick="buyWeapon('m4a1', 3100)"><strong>M4A1</strong><span>$3100</span></button><button type="button" class="buy-item" onclick="buyWeapon('awp', 4750)"><strong>AWP</strong><span>$4750</span></button><button type="button" class="buy-item" onclick="buyWeapon('m870', 1200)"><strong>M870</strong><span>$1200</span></button><button type="button" class="buy-item" onclick="buyWeapon('armor', 650)"><strong>Zırh+Can</strong><span>$650</span></button><button type="button" class="buy-item" onclick="openCase()" style="border-color:#a855f7;"><strong>🎁 Kasa</strong><span>$500</span></button><button type="button" class="buy-item" onclick="trialSkin()" style="border-color:#38bdf8;"><strong>🧪 Desen Kirala</strong><span>1 Raund</span></button><button type="button" class="buy-item" onclick="spinWheel()" style="border-color:#22c55e;"><strong>🎡 Şans Çarkı</strong><span>Ücretsiz</span></button></div><div style="margin-top:10px;font-size:11px;color:#cbd5e1;font-weight:700;">Desenler:</div><div class="skin-row" id="skinList"></div></div></div>
+<div id="statsModal" class="modal"><div class="modal-box"><div class="modal-head"><strong style="color:#fbbf24;">İSTATİSTİK, ÖZET & ISI HARİTASI</strong><button type="button" class="mini-btn" onclick="toggleModal('statsModal', false)">KAPAT</button></div><div class="stat-grid"><div class="stat-card"><b id="stKills">0</b>Öldürme</div><div class="stat-card"><b id="stDeaths">0</b>Ölüm</div><div class="stat-card"><b id="stKD">0.00</b>K/D</div><div class="stat-card"><b id="stHS">0%</b>Headshot</div><div class="stat-card"><b id="stStreak">0</b>En İyi Seri</div><div class="stat-card"><b id="stMVP">0</b>MVP/Dalga</div></div><canvas id="heatmapCanvas" width="240" height="140" style="width:100%;max-height:150px;background:#020617;border:1px solid #334155;border-radius:10px;margin-bottom:10px;"></canvas><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;"><button type="button" class="mini-btn gold" onclick="exportBackup()">JSON YEDEK</button><button type="button" class="mini-btn" onclick="document.getElementById('importFile').click()">JSON YÜKLE</button><button type="button" class="mini-btn" onclick="copyHudCode()">HUD KODU</button><input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)"></div></div></div>
+<div id="summaryModal" class="modal"><div class="modal-box" style="text-align:center;"><div class="modal-head"><strong style="color:#fbbf24;">🏆 RAUND ÖZET KARTI</strong><button type="button" class="mini-btn" onclick="closeSummary()">DEVAM</button></div><div style="font-size:18px;font-weight:900;color:#fde68a;margin-bottom:10px;" id="sumTitle">RAUND KAZANILDI!</div><div class="stat-grid"><div class="stat-card"><b id="sumMVP">KOMANDO-01</b>MVP</div><div class="stat-card"><b id="sumDmg">0</b>Toplam Hasar</div><div class="stat-card"><b id="sumDist">0m</b>En Uzun Vuruş</div><div class="stat-card"><b id="sumHS">0</b>Headshot</div><div class="stat-card"><b id="sumLoot">0</b>Toplanan Kutu</div><div class="stat-card"><b id="sumReward">+$1200</b>Kredi Ödülü</div></div><button type="button" class="mini-btn gold" style="padding:10px 26px;font-size:12px;" onclick="closeSummary()">SONRAKİ RAUND</button></div></div>
+<div id="settingsModal" class="modal"><div class="modal-box"><div class="modal-head"><strong style="color:#fbbf24;">AYARLAR & ERİŞİLEBİLİRLİK</strong><button type="button" class="mini-btn" onclick="toggleModal('settingsModal', false)">KAPAT</button></div><div class="setting-row"><span>Hassasiyet</span><input type="range" min="0.4" max="2.2" step="0.1" value="1.0" oninput="sensMult=parseFloat(this.value)"></div><div class="setting-row"><span>Nişangâh Profili</span><select id="chStyleSel" onchange="setCrosshairStyle(this.value)" style="background:#1e293b;color:#fff;border-radius:6px;padding:4px;"><option value="classic">Klasik</option><option value="dot">Nokta</option><option value="t">T-Şekli</option><option value="dyn">Dinamik</option></select></div><div class="setting-row"><span>Harita Yankı Efekti</span><button type="button" class="mini-btn active" id="echoBtn" onclick="toggleEcho()">AÇIK</button></div><div class="setting-row"><span>FPS Sınırı</span><select onchange="fpsCap=parseInt(this.value,10)" style="background:#1e293b;color:#fff;border-radius:6px;padding:4px;"><option value="60">60 FPS</option><option value="120">120 FPS</option></select></div><div class="setting-row"><span>Renk Körü Paleti</span><button type="button" class="mini-btn" onclick="document.body.classList.toggle('colorblind')">AÇ/KAPA</button></div><div class="setting-row"><span>Solak HUD</span><button type="button" class="mini-btn" onclick="document.body.classList.toggle('left-handed')">AÇ/KAPA</button></div><div class="setting-row"><span>Kompakt Butonlar</span><button type="button" class="mini-btn" onclick="document.body.classList.toggle('compact-hud')">AÇ/KAPA</button></div><div class="setting-row"><span>Gamepad Durumu</span><span id="gpStatus">Bağlı değil</span></div></div></div>
 
 <script>
 (function() {
@@ -478,32 +365,29 @@
   const mmCanvas = document.getElementById('minimap'), mmCtx = mmCanvas.getContext('2d');
   const hmCanvas = document.getElementById('heatmapCanvas'), hmCtx = hmCanvas.getContext('2d');
 
-  const SAVE_KEY = 'col_operasyonu_save_v45', HUD_KEY = 'col_operasyonu_hud_v45';
+  const SAVE_KEY = 'col_operasyonu_save_v5', HUD_KEY = 'col_operasyonu_hud_v5';
   let mode = 'capture', currentMap = 'dust2', weather = 'day';
   let lowGrav = false, windOn = false, tpsOn = false, crouched = false, slideTimer = 0;
   let sensMult = 1.0, fpsCap = 60, lastFrameTime = 0, timeScale = 1.0, slowMoTimer = 0;
   let bombPlanted = false, bombTimer = 0, wave = 1, streak = 0, bestStreak = 0;
   let dmgLog = [], heatPoints = [], soundWaves = [], grenades = [], barrels = [], pickups = [];
+  let sparks = [], ambientParticles = [], muzzleGlow = 0;
   let running = false, hp = 100, money = 800, blueScore = 0, redScore = 0;
   let px = 8.0, py = 2.0, pa = Math.PI / 2, jumpOff = 0, velY = 0, onGround = true;
   let firing = false, lastShot = 0, recoil = 0, adsOn = false, gyroOn = false, editHudOn = false;
   let joyId = null, lookId = null, joyX = 0, joyY = 0, lastLookX = 0, audioCtx = null, capProgress = 0;
 
-  // Yeni: Atış modu, nişangâh, yankı ve raund özet verileri
   const FIRE_MODES = ['auto', 'burst', 'single'];
   const FIRE_MODE_LABEL = { auto: 'MOD: OTO', burst: 'MOD: SERİ', single: 'MOD: TEKLİ' };
   let fireMode = 'auto', echoOn = true, chStyle = 'classic';
   let roundStats = { dmg: 0, maxDist: 0, hs: 0, loot: 0 };
 
   const SKINS = {
-    default: { name: 'Standart', color: null },
-    desert:  { name: 'Çöl Kamuflaj', color: '#ca8a04' },
-    crimson: { name: 'Kızıl Ejder', color: '#b91c1c' },
-    gold:    { name: 'Altın Kaplama', color: '#eab308' },
-    neon:    { name: 'Siber Neon', color: '#06b6d4' }
+    default: { name: 'Standart', color: null }, desert: { name: 'Çöl Kamuflaj', color: '#ca8a04' },
+    crimson: { name: 'Kızıl Ejder', color: '#b91c1c' }, gold: { name: 'Altın Kaplama', color: '#eab308' },
+    neon: { name: 'Siber Neon', color: '#06b6d4' }
   };
   let trialSkinKey = null;
-
   let profile = { kills: 0, deaths: 0, headshots: 0, totalEarned: 800, mvp: 0, unlockedSkins: ['default'], activeSkin: 'default', lastSpin: '' };
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) profile = Object.assign(profile, JSON.parse(raw)); } catch (e) {}
   function saveProfile() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(profile)); } catch (e) {} }
@@ -529,11 +413,73 @@
   let curKey = 'm4a1', ggIndex = 0;
   let ammo = { m4a1: { mag: 30, res: 90 }, ak47: { mag: 30, res: 90 }, m9: { mag: 15, res: 60 }, awp: { mag: 5, res: 20 }, m870: { mag: 8, res: 32 }, knife: { mag: 1, res: 0 } };
   const CAP_ZONE = { x: 8.0, y: 8.0, r: 1.9 };
+
   const MAPS = {
     dust2: { skyTop: '#38bdf8', skyBot: '#fde68a', floorTop: '#d6b07a', wallA: '#c2955d', crateA: '#854d0e', echo: 0.06, grid: [[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,2,0,0,0,0,0,0,2,0,0,0,1],[1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],[1,0,2,0,0,0,0,0,0,0,0,0,0,2,0,1],[1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],[1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,2,0,0,0,0,2,0,0,2,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]] },
     forest: { skyTop: '#2563eb', skyBot: '#bbf7d0', floorTop: '#3f6212', wallA: '#57534e', crateA: '#166534', echo: 0.14, grid: [[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,2,0,0,0,0,2,0,0,2,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,2,0,0,0,2,2,0,0,0,2,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,1,0,0,0,0,1,0,0,2,0,1],[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,0,0,0,0,0,0,0,0,2,0,1],[1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,2,0,0,0,0,0,0,0,0,2,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]] },
     arena: { skyTop: '#0f172a', skyBot: '#1e3a8a', floorTop: '#334155', wallA: '#0284c7', crateA: '#ea580c', echo: 0.24, grid: [[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,2,0,0,0,0,0,0,0,0,2,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,2,0,0,2,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,2,0,0,0,0,0,0,0,0,2,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,2,0,0,2,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,2,0,0,0,0,0,0,0,0,2,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]] }
   };
+
+  // Prosedürel Duvar & Sandık Dokuları (Offscreen Canvas Cache)
+  const TEXTURES = {};
+  function buildTextures() {
+    for (const key of Object.keys(MAPS)) {
+      const makeTex = (isCrate) => {
+        const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+        const g = c.getContext('2d');
+        const cfg = MAPS[key];
+        g.fillStyle = isCrate ? cfg.crateA : cfg.wallA;
+        g.fillRect(0, 0, 64, 128);
+        if (key === 'dust2') {
+          g.strokeStyle = 'rgba(69,26,3,0.45)'; g.lineWidth = 2;
+          for (let y = 0; y < 128; y += 16) {
+            g.beginPath(); g.moveTo(0, y); g.lineTo(64, y); g.stroke();
+            const off = (y / 16) % 2 ? 32 : 0;
+            g.beginPath(); g.moveTo(off, y); g.lineTo(off, y + 16); g.stroke();
+          }
+          if (isCrate) { g.strokeStyle = '#fde68a'; g.strokeRect(6, 6, 52, 116); }
+        } else if (key === 'forest') {
+          g.fillStyle = 'rgba(22,101,52,0.45)';
+          for (let y = 0; y < 128; y += 24) g.fillRect(0, y, 64, 6);
+          g.strokeStyle = 'rgba(15,23,42,0.5)';
+          for (let y = 0; y < 128; y += 16) g.strokeRect(0, y, 64, 16);
+        } else {
+          g.fillStyle = 'rgba(56,189,248,0.35)';
+          g.fillRect(0, 28, 64, 4); g.fillRect(0, 96, 64, 4);
+          g.strokeStyle = 'rgba(15,23,42,0.6)'; g.strokeRect(4, 4, 56, 120);
+        }
+        // Ambient occlusion üst/alt gölge
+        const topGrad = g.createLinearGradient(0, 0, 0, 22);
+        topGrad.addColorStop(0, 'rgba(0,0,0,0.45)'); topGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = topGrad; g.fillRect(0, 0, 64, 22);
+        const botGrad = g.createLinearGradient(0, 106, 0, 128);
+        botGrad.addColorStop(0, 'rgba(0,0,0,0)'); botGrad.addColorStop(1, 'rgba(0,0,0,0.55)');
+        g.fillStyle = botGrad; g.fillRect(0, 106, 64, 22);
+        return c;
+      };
+      TEXTURES[key] = { wall: makeTex(false), crate: makeTex(true) };
+    }
+  }
+  buildTextures();
+
+  function initParticles() {
+    ambientParticles = [];
+    for (let i = 0; i < 42; i++) {
+      ambientParticles.push({
+        x: Math.random(), y: Math.random(),
+        vx: (Math.random() - 0.3) * 0.004, vy: (Math.random() - 0.5) * 0.002,
+        sz: 1.5 + Math.random() * 3.2, a: 0.25 + Math.random() * 0.45
+      });
+    }
+  }
+  initParticles();
+
+  function spawnSparks(x, y, color = '#fde047', count = 10) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2, spd = 1.5 + Math.random() * 5.5;
+      sparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.5, life: 1, color });
+    }
+  }
 
   let enemies = [];
   function spawnEnemies() {
@@ -548,22 +494,19 @@
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(window._tt); window._tt = setTimeout(() => t.style.display = 'none', 1400); }
   function pushKillfeed(txt) { const kf = document.getElementById('killfeed'), d = document.createElement('div'); d.className = 'kf-item'; d.textContent = txt; kf.prepend(d); if (kf.children.length > 4) kf.lastChild.remove(); }
 
-  // Harita bazlı yankılı ses
   function playSound(freq, dur = 0.09, vol = 0.16) {
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const t = audioCtx.currentTime;
       const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, t);
-      osc.frequency.exponentialRampToValueAtTime(40, t + dur);
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, t); osc.frequency.exponentialRampToValueAtTime(40, t + dur);
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t + dur);
       const echoGain = echoOn ? MAPS[currentMap].echo : 0;
       if (echoGain > 0.08) {
         const osc2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
-        osc2.type = 'triangle'; osc2.frequency.setValueAtTime(freq * 0.72, t + 0.12);
-        osc2.frequency.exponentialRampToValueAtTime(45, t + 0.12 + dur);
+        osc2.type = 'triangle'; osc2.frequency.setValueAtTime(freq * 0.72, t + 0.12); osc2.frequency.exponentialRampToValueAtTime(45, t + 0.12 + dur);
         g2.gain.setValueAtTime(vol * echoGain * 1.4, t + 0.12); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.12 + dur);
         osc2.connect(g2); g2.connect(audioCtx.destination); osc2.start(t + 0.12); osc2.stop(t + 0.12 + dur);
       }
@@ -581,12 +524,10 @@
     document.getElementById('buyMoney').textContent = '$' + money;
     const recentDmg = dmgLog.filter(d => performance.now() - d.t < 1500).reduce((s, x) => s + x.v, 0);
     document.getElementById('dpsText').textContent = 'DPS: ' + Math.round(recentDmg * 0.67) + ' | Seri: ' + streak;
-    document.getElementById('stKills').textContent = profile.kills;
-    document.getElementById('stDeaths').textContent = profile.deaths;
+    document.getElementById('stKills').textContent = profile.kills; document.getElementById('stDeaths').textContent = profile.deaths;
     document.getElementById('stKD').textContent = (profile.kills / Math.max(1, profile.deaths)).toFixed(2);
     document.getElementById('stHS').textContent = profile.kills ? Math.round((profile.headshots / profile.kills) * 100) + '%' : '0%';
-    document.getElementById('stStreak').textContent = bestStreak;
-    document.getElementById('stMVP').textContent = mode === 'zombie' ? 'D' + wave : profile.mvp;
+    document.getElementById('stStreak').textContent = bestStreak; document.getElementById('stMVP').textContent = mode === 'zombie' ? 'D' + wave : profile.mvp;
     syncMenuPreview();
   }
 
@@ -598,41 +539,13 @@
   window.toggleTPS = () => { tpsOn = !tpsOn; document.getElementById('tpsBtn').classList.toggle('active', tpsOn); };
   window.toggleEcho = () => { echoOn = !echoOn; const b = document.getElementById('echoBtn'); b.classList.toggle('active', echoOn); b.textContent = echoOn ? 'AÇIK' : 'KAPALI'; };
   window.setCrosshairStyle = (s) => { chStyle = s; const ch = document.getElementById('crosshair'); ch.className = s === 'classic' ? '' : ('style-' + s); };
-  window.cycleFireMode = () => {
-    const idx = (FIRE_MODES.indexOf(fireMode) + 1) % FIRE_MODES.length;
-    fireMode = FIRE_MODES[idx];
-    document.getElementById('fireModeBtn').textContent = FIRE_MODE_LABEL[fireMode];
-    toast(FIRE_MODE_LABEL[fireMode]);
-  };
+  window.cycleFireMode = () => { const idx = (FIRE_MODES.indexOf(fireMode) + 1) % FIRE_MODES.length; fireMode = FIRE_MODES[idx]; document.getElementById('fireModeBtn').textContent = FIRE_MODE_LABEL[fireMode]; toast(FIRE_MODE_LABEL[fireMode]); };
   window.radioCall = (txt) => { pushKillfeed('SEN: ' + txt); soundWaves.push({ x: px, y: py, r: 1 }); toast(txt); };
   window.enterPhotoMode = () => { document.body.classList.add('photo-mode'); setTimeout(() => document.body.classList.remove('photo-mode'), 3000); };
   window.openTvWindow = () => { const w = window.open('', 'tvScore', 'width=420,height=240'); if (w) w.document.body.innerHTML = `<body style="background:#0f172a;color:#fbbf24;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;margin:0"><h1>ÇÖL OPERASYONU TV</h1><h2>MAVİ ${blueScore} - ${redScore} KIRMIZI</h2><p>Mod: ${mode} | Dalga: ${wave}</p></body>`; };
-
-  function openSummary() {
-    running = false; firing = false;
-    document.getElementById('sumTitle').textContent = mode === 'zombie' ? ('DALGA ' + wave + ' TAMAMLANDI!') : 'RAUND KAZANILDI!';
-    document.getElementById('sumDmg').textContent = Math.round(roundStats.dmg);
-    document.getElementById('sumDist').textContent = roundStats.maxDist.toFixed(1) + 'm';
-    document.getElementById('sumHS').textContent = roundStats.hs;
-    document.getElementById('sumLoot').textContent = roundStats.loot;
-    document.getElementById('sumReward').textContent = '+$1200';
-    document.getElementById('summaryModal').classList.add('open');
-  }
-  window.closeSummary = () => {
-    document.getElementById('summaryModal').classList.remove('open');
-    roundStats = { dmg: 0, maxDist: 0, hs: 0, loot: 0 };
-    spawnEnemies(); running = true; updateHUD();
-  };
-
-  window.startGame = function() {
-    hp = 100; px = 8.0; py = 2.0; pa = Math.PI / 2; capProgress = 0; bombPlanted = false; bombTimer = 0; wave = 1; streak = 0; grenades = []; soundWaves = [];
-    roundStats = { dmg: 0, maxDist: 0, hs: 0, loot: 0 };
-    if (mode === 'gungame') { ggIndex = 0; equipWeapon(GG_ORDER[0]); }
-    spawnEnemies(); applyHudLayout(); renderSkinList();
-    document.getElementById('menuOverlay').classList.add('hidden');
-    document.getElementById('hud').classList.add('active');
-    running = true; updateHUD(); toast('Operasyon başladı!');
-  };
+  function openSummary() { running = false; firing = false; document.getElementById('sumTitle').textContent = mode === 'zombie' ? ('DALGA ' + wave + ' TAMAMLANDI!') : 'RAUND KAZANILDI!'; document.getElementById('sumDmg').textContent = Math.round(roundStats.dmg); document.getElementById('sumDist').textContent = roundStats.maxDist.toFixed(1) + 'm'; document.getElementById('sumHS').textContent = roundStats.hs; document.getElementById('sumLoot').textContent = roundStats.loot; document.getElementById('sumReward').textContent = '+$1200'; document.getElementById('summaryModal').classList.add('open'); }
+  window.closeSummary = () => { document.getElementById('summaryModal').classList.remove('open'); roundStats = { dmg: 0, maxDist: 0, hs: 0, loot: 0 }; spawnEnemies(); running = true; updateHUD(); };
+  window.startGame = function() { hp = 100; px = 8.0; py = 2.0; pa = Math.PI / 2; capProgress = 0; bombPlanted = false; bombTimer = 0; wave = 1; streak = 0; grenades = []; soundWaves = []; sparks = []; roundStats = { dmg: 0, maxDist: 0, hs: 0, loot: 0 }; if (mode === 'gungame') { ggIndex = 0; equipWeapon(GG_ORDER[0]); } spawnEnemies(); applyHudLayout(); renderSkinList(); document.getElementById('menuOverlay').classList.add('hidden'); document.getElementById('hud').classList.add('active'); running = true; updateHUD(); toast('Operasyon başladı!'); };
   window.returnMenu = () => { running = false; firing = false; syncMenuPreview(); document.getElementById('hud').classList.remove('active'); document.getElementById('menuOverlay').classList.remove('hidden'); };
   window.toggleModal = (id, open) => { document.getElementById(id).classList.toggle('open', open); if (open && id === 'statsModal') renderHeatmap(); };
   window.equipWeapon = (k) => { curKey = k; updateHUD(); };
@@ -647,11 +560,10 @@
   window.trialSkin = () => { const pool = ['desert', 'crimson', 'gold', 'neon']; trialSkinKey = pool[Math.floor(Math.random() * pool.length)]; syncMenuPreview(); toast('Deneme: ' + SKINS[trialSkinKey].name); };
   window.spinWheel = () => { const today = new Date().toISOString().slice(0, 10); if (profile.lastSpin === today) return toast('Bugün çarkı çevirdin'); profile.lastSpin = today; money += 1000; saveProfile(); updateHUD(); toast('+$1000!'); };
   function renderSkinList() { const wrap = document.getElementById('skinList'); wrap.innerHTML = ''; for (const k of profile.unlockedSkins) { const b = document.createElement('button'); b.type = 'button'; b.className = 'skin-chip' + (profile.activeSkin === k ? ' equipped' : ''); b.textContent = SKINS[k].name; b.onclick = () => { profile.activeSkin = k; trialSkinKey = null; saveProfile(); renderSkinList(); syncMenuPreview(); }; wrap.appendChild(b); } }
-  window.exportBackup = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ profile })])); a.download = 'col-v45-yedek.json'; a.click(); };
+  window.exportBackup = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ profile })])); a.download = 'col-v5-yedek.json'; a.click(); };
   window.importBackup = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { Object.assign(profile, JSON.parse(r.result).profile || {}); saveProfile(); updateHUD(); } catch (err) {} }; r.readAsText(f); };
   window.copyHudCode = () => { navigator.clipboard?.writeText(localStorage.getItem(HUD_KEY) || '{}'); toast('HUD kodu kopyalandı'); };
   window.toggleGyro = () => { gyroOn = !gyroOn; document.getElementById('gyroBtn').classList.toggle('active', gyroOn); };
-
   function applyHudLayout() { try { const s = JSON.parse(localStorage.getItem(HUD_KEY) || '{}'); document.querySelectorAll('.hud-drag').forEach(el => { const d = s[el.dataset.hud]; if (d) { el.style.left = d.left; el.style.top = d.top; el.style.right = 'auto'; el.style.bottom = 'auto'; el.style.transform = 'none'; } }); } catch (e) {} }
   window.resetHudLayout = () => { localStorage.removeItem(HUD_KEY); document.querySelectorAll('.hud-drag').forEach(el => el.style.cssText = ''); };
   window.toggleHudEdit = (on) => { editHudOn = on; document.body.classList.toggle('edit-hud', on); document.getElementById('editBanner').classList.toggle('open', on); };
@@ -659,14 +571,12 @@
   function isWall(x, y) { const gx = Math.floor(x), gy = Math.floor(y); const g = MAPS[currentMap].grid; return (gx < 0 || gy < 0 || gy >= 16 || gx >= 16) ? 1 : g[gy][gx]; }
 
   function fireSingleBullet() {
-    const now = performance.now(), w = WEAPONS[curKey], a = ammo[curKey];
+    const w = WEAPONS[curKey], a = ammo[curKey];
     if (!w.melee && a.mag <= 0) return doReload();
     if (!w.melee) a.mag--;
-    recoil = 18; playSound(w.pitch); soundWaves.push({ x: px, y: py, r: 1 });
-    if (chStyle === 'dyn') {
-      const ch = document.getElementById('crosshair'); ch.classList.add('expand');
-      setTimeout(() => ch.classList.remove('expand'), 90);
-    }
+    recoil = 18; muzzleGlow = 1; playSound(w.pitch); soundWaves.push({ x: px, y: py, r: 1 });
+    spawnSparks(canvas.width / 2, canvas.height / 2, '#fde047', 6);
+    if (chStyle === 'dyn') { const ch = document.getElementById('crosshair'); ch.classList.add('expand'); setTimeout(() => ch.classList.remove('expand'), 90); }
     let best = null, bestDist = w.melee ? 2.2 : 999;
     for (const e of enemies) {
       const dx = e.x - px, dy = e.y - py, dist = Math.hypot(dx, dy);
@@ -676,10 +586,9 @@
     if (best) {
       const hs = !w.melee && Math.random() < (adsOn ? 0.45 : 0.22);
       const dmg = hs ? w.dmg * 1.9 : (w.melee ? 100 : w.dmg);
-      best.hp -= dmg; dmgLog.push({ t: now, v: dmg });
-      roundStats.dmg += dmg;
-      if (bestDist > roundStats.maxDist) roundStats.maxDist = bestDist;
-      if (hs) roundStats.hs++;
+      best.hp -= dmg; dmgLog.push({ t: performance.now(), v: dmg });
+      roundStats.dmg += dmg; if (bestDist > roundStats.maxDist) roundStats.maxDist = bestDist; if (hs) roundStats.hs++;
+      spawnSparks(canvas.width / 2, canvas.height / 2 - 14, hs ? '#facc15' : '#ef4444', 12);
       document.getElementById('hitmarker').style.opacity = '1'; setTimeout(() => document.getElementById('hitmarker').style.opacity = '0', 110);
       if (best.hp <= 0) {
         heatPoints.push({ x: best.x, y: best.y });
@@ -701,31 +610,21 @@
     const now = performance.now(), w = WEAPONS[curKey];
     if (now - lastShot < (fireMode === 'burst' ? w.rate * 2.1 : w.rate)) return;
     lastShot = now;
-    if (fireMode === 'burst' && (curKey === 'm4a1' || curKey === 'm9')) {
-      fireSingleBullet();
-      setTimeout(fireSingleBullet, 70);
-      setTimeout(fireSingleBullet, 140);
-    } else {
-      fireSingleBullet();
-    }
+    if (fireMode === 'burst' && (curKey === 'm4a1' || curKey === 'm9')) { fireSingleBullet(); setTimeout(fireSingleBullet, 70); setTimeout(fireSingleBullet, 140); }
+    else fireSingleBullet();
   }
-
-  window.addEventListener('keydown', e => {
-    if (e.key === 'b' || e.key === 'B') cycleFireMode();
-  });
+  window.addEventListener('keydown', e => { if (e.key === 'b' || e.key === 'B') cycleFireMode(); });
 
   const joyZone = document.getElementById('joyZone'), joyKnob = document.getElementById('joyKnob');
   joyZone.addEventListener('touchstart', e => { if (!editHudOn) { joyId = e.changedTouches[0].identifier; e.preventDefault(); } }, { passive: false });
   joyZone.addEventListener('touchmove', e => { if (editHudOn) return; for (const t of e.changedTouches) if (t.identifier === joyId) { const r = joyZone.getBoundingClientRect(); let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2); const m = 38, d = Math.hypot(dx, dy); if (d > m) { dx = dx / d * m; dy = dy / d * m; } joyX = dx / m; joyY = dy / m; joyKnob.style.transform = `translate(${dx}px,${dy}px)`; } e.preventDefault(); }, { passive: false });
   const endJoy = e => { for (const t of e.changedTouches) if (t.identifier === joyId) { joyId = null; joyX = 0; joyY = 0; joyKnob.style.transform = 'translate(0,0)'; } };
   joyZone.addEventListener('touchend', endJoy); joyZone.addEventListener('touchcancel', endJoy);
-
   const lookZone = document.getElementById('lookZone');
   lookZone.addEventListener('touchstart', e => { if (!editHudOn && lookId === null) { lookId = e.changedTouches[0].identifier; lastLookX = e.changedTouches[0].clientX; } }, { passive: true });
   lookZone.addEventListener('touchmove', e => { if (editHudOn) return; for (const t of e.changedTouches) if (t.identifier === lookId) { pa += (t.clientX - lastLookX) * (adsOn ? 0.0028 : 0.006) * sensMult; lastLookX = t.clientX; } e.preventDefault(); }, { passive: false });
   const endLook = e => { for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null; };
   lookZone.addEventListener('touchend', endLook); lookZone.addEventListener('touchcancel', endLook);
-
   const fireBtn = document.getElementById('fireBtn');
   fireBtn.addEventListener('touchstart', e => { if (!editHudOn) { firing = fireMode === 'auto'; shoot(); e.preventDefault(); } }, { passive: false });
   fireBtn.addEventListener('touchend', () => firing = false);
@@ -733,13 +632,19 @@
   window.addEventListener('mouseup', () => firing = false);
 
   function renderFrame() {
-    const W = canvas.width, H = canvas.height, cfg = MAPS[currentMap];
+    const W = canvas.width, H = canvas.height, cfg = MAPS[currentMap], texSet = TEXTURES[currentMap];
     const halfH = H / 2 + jumpOff * 6 - (crouched ? 28 : 0), w = WEAPONS[curKey];
+
     const sg = ctx.createLinearGradient(0, 0, 0, halfH);
     sg.addColorStop(0, weather === 'night' ? '#020617' : (weather === 'storm' ? '#92400e' : cfg.skyTop));
     sg.addColorStop(1, weather === 'night' ? '#1e293b' : (weather === 'storm' ? '#fde68a' : cfg.skyBot));
     ctx.fillStyle = sg; ctx.fillRect(0, 0, W, Math.max(0, halfH));
-    ctx.fillStyle = weather === 'night' ? '#1e293b' : cfg.floorTop; ctx.fillRect(0, Math.max(0, halfH), W, H - halfH);
+
+    // Zemin gradyanı + bölge halkası parıltısı
+    const fg = ctx.createLinearGradient(0, halfH, 0, H);
+    fg.addColorStop(0, weather === 'night' ? '#1e293b' : cfg.floorTop);
+    fg.addColorStop(1, '#090d16');
+    ctx.fillStyle = fg; ctx.fillRect(0, Math.max(0, halfH), W, H - halfH);
 
     const fov = adsOn ? (1.05 * w.zoom) : 1.05, rays = Math.min(180, Math.floor(W / 3)), colW = W / rays, zBuf = new Array(rays);
     for (let i = 0; i < rays; i++) {
@@ -747,22 +652,24 @@
       let d = 0.05, hit = 0; while (d < 20) { d += 0.06; hit = isWall(px + cos * d, py + sin * d); if (hit) break; }
       const corr = d * Math.cos(ra - pa); zBuf[i] = corr;
       const wallH = Math.min(H * 1.4, (H * 0.92) / Math.max(0.2, corr));
-      ctx.globalAlpha = Math.max(0.24, 1 - corr / (weather === 'storm' ? 9 : 18));
-      ctx.fillStyle = hit === 2 ? cfg.crateA : cfg.wallA; ctx.fillRect(i * colW, halfH - wallH / 2, colW + 1, wallH);
+      const tex = hit === 2 ? texSet.crate : texSet.wall;
+      const texX = Math.floor((((px + cos * d) + (py + sin * d)) % 1) * 64);
+      ctx.globalAlpha = Math.max(0.22, 1 - corr / (weather === 'storm' ? 9 : 18));
+      ctx.drawImage(tex, Math.max(0, Math.min(62, texX)), 0, 2, 128, i * colW, halfH - wallH / 2, colW + 1, wallH);
+      if (muzzleGlow > 0.05 && corr < 8) {
+        ctx.fillStyle = `rgba(251,191,36,${muzzleGlow * 0.28 * (1 - corr / 8)})`;
+        ctx.fillRect(i * colW, halfH - wallH / 2, colW + 1, wallH);
+      }
     }
     ctx.globalAlpha = 1;
 
-    // Yerdeki kutular
     for (const pk of pickups) {
       const dist = Math.hypot(pk.x - px, pk.y - py);
       let ang = Math.atan2(pk.y - py, pk.x - px) - pa; while (ang > Math.PI) ang -= Math.PI * 2; while (ang < -Math.PI) ang += Math.PI * 2;
       if (Math.abs(ang) > fov * 0.7) continue;
       const sx = (0.5 + ang / fov) * W, rIdx = Math.floor((sx / W) * rays); if (zBuf[rIdx] < dist - 0.15) continue;
       const sz = Math.min(44, 110 / Math.max(0.4, dist));
-      ctx.fillStyle = pk.type === 'hp' ? '#22c55e' : '#eab308';
-      ctx.fillRect(sx - sz / 2, halfH + sz * 0.7, sz, sz * 0.7);
-      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(pk.type === 'hp' ? '+' : 'A', sx, halfH + sz * 1.18);
+      ctx.fillStyle = pk.type === 'hp' ? '#22c55e' : '#eab308'; ctx.fillRect(sx - sz / 2, halfH + sz * 0.7, sz, sz * 0.7);
     }
 
     for (const e of enemies) {
@@ -775,11 +682,42 @@
       ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(sx, ey + eh * 0.14, ew * 0.34, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ef4444'; ctx.fillRect(sx - ew * 0.5, ey - 8, ew * Math.max(0, e.hp / 100), 4);
     }
+
+    // Ortam parçacıkları (kum tozu / orman yaprağı / arena ışığı)
+    for (const p of ambientParticles) {
+      p.x = (p.x + p.vx + (windOn ? 0.008 : 0) + 1) % 1;
+      p.y = (p.y + p.vy + 1) % 1;
+      ctx.fillStyle = currentMap === 'forest' ? `rgba(187,247,208,${p.a})` : (currentMap === 'arena' ? `rgba(56,189,248,${p.a})` : `rgba(253,230,138,${p.a})`);
+      ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.sz, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Mermi çarpma kıvılcımları
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i]; sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.35; sp.life -= 0.09;
+      ctx.globalAlpha = Math.max(0, sp.life); ctx.fillStyle = sp.color;
+      ctx.fillRect(sp.x, sp.y, 4, 4);
+      if (sp.life <= 0) sparks.splice(i, 1);
+    }
+    ctx.globalAlpha = 1;
+
+    // Sinematik kenar karartması (vignette)
+    const vig = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.max(W, H) * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, weather === 'storm' ? 'rgba(180,83,9,0.34)' : 'rgba(2,6,23,0.42)');
+    ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+
     if (!(adsOn && curKey === 'awp')) {
       const skinColor = (SKINS[trialSkinKey || profile.activeSkin] && SKINS[trialSkinKey || profile.activeSkin].color) || w.color;
-      ctx.save(); ctx.translate(tpsOn ? W * 0.32 : (adsOn ? W * 0.5 : W * 0.68), H + recoil);
-      ctx.fillStyle = skinColor; ctx.fillRect(-26, -155, 52, 165); ctx.fillStyle = '#0f172a'; ctx.fillRect(-10, -210, 20, 60); ctx.restore();
+      const rx = tpsOn ? W * 0.32 : (adsOn ? W * 0.5 : W * 0.68);
+      ctx.save(); ctx.translate(rx, H + recoil);
+      ctx.fillStyle = skinColor; ctx.fillRect(-26, -155, 52, 165); ctx.fillStyle = '#0f172a'; ctx.fillRect(-10, -210, 20, 60);
+      if (muzzleGlow > 0.05) {
+        ctx.fillStyle = `rgba(253,224,71,${muzzleGlow})`;
+        ctx.beginPath(); ctx.arc(0, -222, 26 * muzzleGlow, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
     }
+
     const s = 6; mmCtx.clearRect(0, 0, 96, 96);
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (cfg.grid[y][x]) { mmCtx.fillStyle = cfg.grid[y][x] === 1 ? '#475569' : '#b45309'; mmCtx.fillRect(x * s, y * s, s, s); }
     for (const pk of pickups) { mmCtx.fillStyle = pk.type === 'hp' ? '#22c55e' : '#eab308'; mmCtx.fillRect(pk.x * s - 2, pk.y * s - 2, 4, 4); }
@@ -792,24 +730,21 @@
     if (ts - lastFrameTime < 1000 / fpsCap) return;
     lastFrameTime = ts;
     if (!running) return;
+    muzzleGlow *= 0.72;
     if (slowMoTimer > 0) { slowMoTimer--; if (slowMoTimer === 0) { timeScale = 1; document.getElementById('slowMoBadge').style.display = 'none'; } }
     const speed = WEAPONS[curKey].speed * (crouched ? 0.6 : 1) * (slideTimer > 0 ? 1.8 : 1) * timeScale;
     if (slideTimer > 0) slideTimer--;
     const nx = px + (Math.cos(pa) * (-joyY) - Math.sin(pa) * joyX) * speed + (windOn ? 0.008 : 0);
     const ny = py + (Math.sin(pa) * (-joyY) + Math.cos(pa) * joyX) * speed;
     if (!isWall(nx, py)) px = nx; if (!isWall(px, ny)) py = ny;
-
-    // Kutu toplama
     for (let i = pickups.length - 1; i >= 0; i--) {
       const pk = pickups[i]; pk.life--;
       if (Math.hypot(pk.x - px, pk.y - py) < 0.95) {
         roundStats.loot++;
-        if (pk.type === 'hp') { hp = Math.min(100, hp + 25); toast('+25 Can!'); }
-        else { if (curKey !== 'knife') ammo[curKey].res += 15; toast('+15 Cephane!'); }
+        if (pk.type === 'hp') { hp = Math.min(100, hp + 25); toast('+25 Can!'); } else { if (curKey !== 'knife') ammo[curKey].res += 15; toast('+15 Cephane!'); }
         pickups.splice(i, 1); updateHUD();
       } else if (pk.life <= 0) pickups.splice(i, 1);
     }
-
     if (!onGround) { jumpOff += velY; velY -= (lowGrav ? 0.24 : 0.45); if (jumpOff <= 0) { jumpOff = 0; velY = 0; onGround = true; } }
     recoil *= 0.72; if (firing && !editHudOn && fireMode === 'auto') shoot();
     const now = performance.now();
