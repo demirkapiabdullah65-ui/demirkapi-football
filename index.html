@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#090d16">
 <link rel="manifest" id="pwaManifest">
-<title>Çöl Operasyonu 3D - Modern Menü v9</title>
+<title>Çöl Operasyonu 3D - Modern Menü v10</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
@@ -229,9 +229,9 @@
 <div id="menuOverlay">
   <canvas id="menuBgCanvas"></canvas>
   <div class="menu-left">
-    <span class="menu-badge">● TAKTİKSEL FPS • V9 KARAKTERLER</span>
+    <span class="menu-badge">● TAKTİKSEL FPS • V10 HARİTA & GÖRÜŞ HATTI</span>
     <h1 class="title">ÇÖL OPERASYONU 3D</h1>
-    <p class="sub">Kasklı/vizörlü taktiksel askerler, zombi modelleri, yürüme animasyonu ve yer gölgeleri eklendi.</p>
+    <p class="sub">Duvar arkası görmeme/ateş engelleme (LoS), yan yüz gölgelendirme ve yenilenmiş Dust2, Orman, Arena haritaları.</p>
 
     <div class="menu-group">
       <div class="menu-label">Oyun Modu</div>
@@ -392,7 +392,7 @@
   const hmCanvas = document.getElementById('heatmapCanvas'), hmCtx = hmCanvas.getContext('2d');
   const menuBg = document.getElementById('menuBgCanvas'), mCtx = menuBg.getContext('2d');
 
-  const SAVE_KEY = 'col_operasyonu_save_v9', HUD_KEY = 'col_operasyonu_hud_v9';
+  const SAVE_KEY = 'col_operasyonu_save_v10', HUD_KEY = 'col_operasyonu_hud_v10';
   let mode = 'capture', currentMap = 'dust2', weather = 'day';
   let lowGrav = false, windOn = false, tpsOn = false, crouched = false, slideTimer = 0, ecoOn = false, suppressed = false;
   let sensMult = 1.0, fpsCap = 60, lastFrameTime = 0, timeScale = 1.0, slowMoTimer = 0;
@@ -445,27 +445,114 @@
   const CAP_ZONE = { x: 8.0, y: 8.0, r: 1.9 };
 
   const MAPS = {
-    dust2: { skyTop: '#38bdf8', skyBot: '#fde68a', floorTop: '#d6b07a', wallA: '#c2955d', crateA: '#854d0e', echo: 0.06, grid: [[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,2,0,0,0,0,0,0,2,0,0,0,1],[1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],[1,0,2,0,0,0,0,0,0,0,0,0,0,2,0,1],[1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],[1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,2,0,0,0,0,2,0,0,2,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]] },
-    forest: { skyTop: '#2563eb', skyBot: '#bbf7d0', floorTop: '#3f6212', wallA: '#57534e', crateA: '#166534', echo: 0.14, grid: [[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,2,0,0,0,0,2,0,0,2,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,2,0,0,0,2,2,0,0,0,2,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,1,0,0,0,0,1,0,0,2,0,1],[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,0,0,0,0,0,0,0,0,2,0,1],[1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,2,0,0,0,0,0,0,0,0,2,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]] },
-    arena: { skyTop: '#0f172a', skyBot: '#1e3a8a', floorTop: '#334155', wallA: '#0284c7', crateA: '#ea580c', echo: 0.24, grid: [[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,2,0,0,0,0,0,0,0,0,2,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,2,0,0,2,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,2,0,0,0,0,0,0,0,0,2,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,2,0,0,2,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,2,0,0,0,0,0,0,0,0,2,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]] }
+    dust2: {
+      skyTop: '#38bdf8', skyBot: '#fde68a', floorTop: '#d6b07a', wallA: '#c2955d', crateA: '#854d0e', echo: 0.06,
+      grid: [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,2,0,0,0,1,0,0,1,0,0,0,2,0,1],
+        [1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1],
+        [1,0,0,1,1,0,0,0,0,0,0,1,1,0,0,1],
+        [1,0,0,2,0,0,0,2,2,0,0,0,2,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,1,1,0,0,1,0,0,0,0,1,0,0,1,1,1],
+        [1,1,1,0,0,1,0,0,0,0,1,0,0,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,2,0,0,2,0,1,1,0,2,0,0,2,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],
+        [1,0,0,1,0,0,2,0,0,2,0,0,1,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+      ]
+    },
+    forest: {
+      skyTop: '#1d4ed8', skyBot: '#bbf7d0', floorTop: '#3f6212', wallA: '#57534e', crateA: '#166534', echo: 0.14,
+      grid: [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,2,0,0,2,0,0,0,0,2,0,0,2,0,1],
+        [1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
+        [1,0,0,2,0,0,0,2,2,0,0,0,2,0,0,1],
+        [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],
+        [1,0,2,0,0,1,0,0,0,0,1,0,0,2,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,1,0,0,2,0,0,2,0,0,1,0,0,1],
+        [1,0,2,1,0,0,0,0,0,0,0,0,1,2,0,1],
+        [1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],
+        [1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
+        [1,0,0,2,0,0,0,0,0,0,0,0,2,0,0,1],
+        [1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+      ]
+    },
+    arena: {
+      skyTop: '#020617', skyBot: '#1e3a8a', floorTop: '#1e293b', wallA: '#0284c7', crateA: '#ea580c', echo: 0.24,
+      grid: [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,1,1,0,0,0,0,0,0,1,1,0,0,1],
+        [1,0,0,1,0,0,0,2,2,0,0,0,1,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,2,0,0,0,1,0,0,1,0,0,0,2,0,1],
+        [1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1],
+        [1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1],
+        [1,0,2,0,0,0,0,0,0,0,0,0,0,2,0,1],
+        [1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],
+        [1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],
+        [1,0,0,1,1,0,0,2,2,0,0,1,1,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+      ]
+    }
   };
 
   const TEXTURES = {};
   function buildTextures() {
     for (const key of Object.keys(MAPS)) {
-      const makeTex = (isCrate) => {
+      const makeWall = () => {
         const c = document.createElement('canvas'); c.width = 64; c.height = 128;
         const g = c.getContext('2d'); const cfg = MAPS[key];
-        g.fillStyle = isCrate ? cfg.crateA : cfg.wallA; g.fillRect(0, 0, 64, 128);
-        g.strokeStyle = 'rgba(15,23,42,0.45)'; g.lineWidth = 2;
-        for (let y = 0; y < 128; y += 16) g.strokeRect(0, y, 64, 16);
-        const topGrad = g.createLinearGradient(0, 0, 0, 22); topGrad.addColorStop(0, 'rgba(0,0,0,0.45)'); topGrad.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = topGrad; g.fillRect(0, 0, 64, 22);
-        const botGrad = g.createLinearGradient(0, 106, 0, 128); botGrad.addColorStop(0, 'rgba(0,0,0,0)'); botGrad.addColorStop(1, 'rgba(0,0,0,0.55)');
-        g.fillStyle = botGrad; g.fillRect(0, 106, 64, 22);
+        g.fillStyle = cfg.wallA; g.fillRect(0, 0, 64, 128);
+        if (key === 'dust2') {
+          g.fillStyle = 'rgba(254,243,199,0.14)'; g.fillRect(0, 0, 64, 18);
+          g.strokeStyle = 'rgba(120,53,15,0.35)'; g.lineWidth = 2;
+          for (let y = 16; y < 128; y += 16) {
+            g.beginPath(); g.moveTo(0, y); g.lineTo(64, y); g.stroke();
+            const off = (y / 16) % 2 === 0 ? 0 : 16;
+            for (let x = off; x < 64; x += 32) { g.beginPath(); g.moveTo(x, y - 16); g.lineTo(x, y); g.stroke(); }
+          }
+        } else if (key === 'forest') {
+          g.strokeStyle = 'rgba(28,25,23,0.45)'; g.lineWidth = 2;
+          for (let y = 0; y < 128; y += 20) g.strokeRect(0, y, 64, 20);
+          g.fillStyle = 'rgba(34,197,94,0.28)'; g.fillRect(0, 102, 64, 26);
+        } else {
+          g.fillStyle = '#0f172a'; g.fillRect(0, 0, 64, 128);
+          g.strokeStyle = '#38bdf8'; g.lineWidth = 2;
+          g.strokeRect(4, 6, 56, 116);
+          g.fillStyle = 'rgba(56,189,248,0.25)'; g.fillRect(8, 56, 48, 6);
+        }
+        const topG = g.createLinearGradient(0, 0, 0, 22); topG.addColorStop(0, 'rgba(0,0,0,0.42)'); topG.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = topG; g.fillRect(0, 0, 64, 22);
+        const botG = g.createLinearGradient(0, 104, 0, 128); botG.addColorStop(0, 'rgba(0,0,0,0)'); botG.addColorStop(1, 'rgba(0,0,0,0.58)');
+        g.fillStyle = botG; g.fillRect(0, 104, 64, 24);
         return c;
       };
-      TEXTURES[key] = { wall: makeTex(false), crate: makeTex(true) };
+      const makeCrate = () => {
+        const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+        const g = c.getContext('2d'); const cfg = MAPS[key];
+        g.fillStyle = cfg.crateA; g.fillRect(0, 0, 64, 128);
+        g.strokeStyle = 'rgba(15,23,42,0.55)'; g.lineWidth = 5;
+        g.strokeRect(4, 6, 56, 116);
+        g.lineWidth = 4;
+        g.beginPath(); g.moveTo(6, 8); g.lineTo(58, 120); g.moveTo(58, 8); g.lineTo(6, 120); g.stroke();
+        g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(6, 8, 52, 16);
+        return c;
+      };
+      TEXTURES[key] = { wall: makeWall(), crate: makeCrate() };
     }
   }
   buildTextures();
@@ -535,6 +622,19 @@
     mCtx.strokeStyle = cfg.wallA + '22'; mCtx.lineWidth = 1;
     const off = (performance.now() * 0.02) % 60;
     for (let x = -off; x < W; x += 60) { mCtx.beginPath(); mCtx.moveTo(x, 0); mCtx.lineTo(x, H); mCtx.stroke(); }
+  }
+
+  function isWall(x, y) { const gx = Math.floor(x), gy = Math.floor(y); const g = MAPS[currentMap].grid; return (gx < 0 || gy < 0 || gy >= 16 || gx >= 16) ? 1 : g[gy][gx]; }
+
+  function hasLineOfSight(x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const dist = Math.hypot(dx, dy);
+    const steps = Math.max(1, Math.ceil(dist / 0.12));
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      if (isWall(x1 + dx * t, y1 + dy * t)) return false;
+    }
+    return true;
   }
 
   function detonateBarrel(b) {
@@ -624,15 +724,13 @@
   window.trialSkin = () => { const pool = ['desert', 'crimson', 'gold', 'neon']; trialSkinKey = pool[Math.floor(Math.random() * pool.length)]; syncMenuPreview(); toast('Deneme: ' + SKINS[trialSkinKey].name); };
   window.spinWheel = () => { const today = new Date().toISOString().slice(0, 10); if (profile.lastSpin === today) return toast('Bugün çarkı çevirdin'); profile.lastSpin = today; money += 1000; saveProfile(); updateHUD(); toast('+$1000!'); };
   function renderSkinList() { const wrap = document.getElementById('skinList'); wrap.innerHTML = ''; for (const k of profile.unlockedSkins) { const b = document.createElement('button'); b.type = 'button'; b.className = 'skin-chip' + (profile.activeSkin === k ? ' equipped' : ''); b.textContent = SKINS[k].name; b.onclick = () => { profile.activeSkin = k; trialSkinKey = null; saveProfile(); renderSkinList(); syncMenuPreview(); }; wrap.appendChild(b); } }
-  window.exportBackup = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ profile })])); a.download = 'col-v9-yedek.json'; a.click(); };
+  window.exportBackup = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ profile })])); a.download = 'col-v10-yedek.json'; a.click(); };
   window.importBackup = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { Object.assign(profile, JSON.parse(r.result).profile || {}); saveProfile(); updateHUD(); } catch (err) {} }; r.readAsText(f); };
   window.copyHudCode = () => { navigator.clipboard?.writeText(localStorage.getItem(HUD_KEY) || '{}'); toast('HUD kodu kopyalandı'); };
   window.toggleGyro = () => { gyroOn = !gyroOn; document.getElementById('gyroBtn').classList.toggle('active', gyroOn); };
   function applyHudLayout() { try { const s = JSON.parse(localStorage.getItem(HUD_KEY) || '{}'); document.querySelectorAll('.hud-drag').forEach(el => { const d = s[el.dataset.hud]; if (d) { el.style.left = d.left; el.style.top = d.top; el.style.right = 'auto'; el.style.bottom = 'auto'; el.style.transform = 'none'; } }); } catch (e) {} }
   window.resetHudLayout = () => { localStorage.removeItem(HUD_KEY); document.querySelectorAll('.hud-drag').forEach(el => el.style.cssText = ''); };
   window.toggleHudEdit = (on) => { editHudOn = on; document.body.classList.toggle('edit-hud', on); document.getElementById('editBanner').classList.toggle('open', on); };
-
-  function isWall(x, y) { const gx = Math.floor(x), gy = Math.floor(y); const g = MAPS[currentMap].grid; return (gx < 0 || gy < 0 || gy >= 16 || gx >= 16) ? 1 : g[gy][gx]; }
 
   function fireSingleBullet() {
     const w = WEAPONS[curKey], a = ammo[curKey];
@@ -651,14 +749,14 @@
     for (const b of [...barrels]) {
       const dx = b.x - px, dy = b.y - py, dist = Math.hypot(dx, dy);
       let ang = Math.atan2(dy, dx) - pa; while (ang > Math.PI) ang -= Math.PI * 2; while (ang < -Math.PI) ang += Math.PI * 2;
-      if (Math.abs(ang) < 0.16 && dist < 14) { b.hp -= effDmg; if (b.hp <= 0) detonateBarrel(b); }
+      if (Math.abs(ang) < 0.16 && dist < 14 && hasLineOfSight(px, py, b.x, b.y)) { b.hp -= effDmg; if (b.hp <= 0) detonateBarrel(b); }
     }
 
     let best = null, bestDist = w.melee ? 2.2 : 999;
     for (const e of enemies) {
       const dx = e.x - px, dy = e.y - py, dist = Math.hypot(dx, dy);
       let ang = Math.atan2(dy, dx) - pa; while (ang > Math.PI) ang -= Math.PI * 2; while (ang < -Math.PI) ang += Math.PI * 2;
-      if (Math.abs(ang) < (w.melee ? 0.55 : 0.15) && dist < bestDist) { best = e; bestDist = dist; }
+      if (Math.abs(ang) < (w.melee ? 0.55 : 0.15) && dist < bestDist && hasLineOfSight(px, py, e.x, e.y)) { best = e; bestDist = dist; }
     }
     if (best) {
       const hs = !w.melee && Math.random() < (adsOn ? 0.45 : 0.22);
@@ -793,13 +891,11 @@
     const armorCol = flash ? '#ffffff' : (e.zombie ? '#1f331e' : '#991b1b');
     const helmCol = flash ? '#ffffff' : (e.zombie ? '#14532d' : '#1e293b');
 
-    // Yer gölgesi
     ctx.fillStyle = 'rgba(0,0,0,0.38)';
     ctx.beginPath();
     ctx.ellipse(sx, groundY + 4, ew * 0.62, Math.max(4, eh * 0.06), 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Bacaklar
     ctx.strokeStyle = flash ? '#ffffff' : '#0f172a';
     ctx.lineWidth = Math.max(3, ew * 0.22);
     ctx.lineCap = 'round';
@@ -810,7 +906,6 @@
     ctx.lineTo(sx + ew * 0.22 - legSwing, groundY);
     ctx.stroke();
 
-    // Gövde & taktik yelek
     const torsoTop = groundY - eh * 0.72;
     const torsoH = eh * 0.40;
     ctx.fillStyle = bodyCol;
@@ -821,14 +916,12 @@
     ctx.fillStyle = armorCol;
     ctx.fillRect(sx - ew * 0.26, torsoTop + torsoH * 0.14, ew * 0.52, torsoH * 0.56);
 
-    // Omuzluklar
     ctx.fillStyle = helmCol;
     ctx.beginPath();
     ctx.roundRect(sx - ew * 0.54, torsoTop + torsoH * 0.05, ew * 0.24, torsoH * 0.32, 4);
     ctx.roundRect(sx + ew * 0.30, torsoTop + torsoH * 0.05, ew * 0.24, torsoH * 0.32, 4);
     ctx.fill();
 
-    // Kollar & silah
     if (e.zombie) {
       ctx.strokeStyle = flash ? '#ffffff' : '#3f6212';
       ctx.lineWidth = Math.max(3, ew * 0.18);
@@ -845,7 +938,6 @@
       ctx.fillRect(sx + ew * 0.56, torsoTop + torsoH * 0.40, Math.max(2, ew * 0.10), Math.max(3, eh * 0.09));
     }
 
-    // Kafa, kask & vizör
     const headY = groundY - eh * 0.84;
     const headR = ew * 0.26;
     ctx.fillStyle = flash ? '#ffffff' : (e.zombie ? '#65a30d' : '#cbd5e1');
@@ -867,7 +959,6 @@
       ctx.strokeRect(sx - ew * 0.42, groundY - eh * 0.96, ew * 0.84, eh * 0.96);
     }
 
-    // Can barı
     const barW = Math.max(26, ew * 0.92);
     const barY = groundY - eh - 12;
     ctx.fillStyle = 'rgba(2,6,23,0.75)';
@@ -903,12 +994,22 @@
     const fov = adsOn ? (1.05 * w.zoom) : 1.05, rays = Math.min(ecoOn ? 90 : 180, Math.floor(W / (ecoOn ? 6 : 3))), colW = W / rays, zBuf = new Array(rays);
     for (let i = 0; i < rays; i++) {
       const ra = (pa - fov / 2) + (i / rays) * fov, cos = Math.cos(ra), sin = Math.sin(ra);
-      let d = 0.05, hit = 0; while (d < 20) { d += 0.06; hit = isWall(px + cos * d, py + sin * d); if (hit) break; }
+      let d = 0.05, hit = 0, lastX = px, lastY = py;
+      while (d < 20) {
+        lastX = px + cos * d; lastY = py + sin * d;
+        d += 0.05;
+        hit = isWall(px + cos * d, py + sin * d);
+        if (hit) break;
+      }
+      const hitX = px + cos * d, hitY = py + sin * d;
+      const sideNS = Math.floor(lastX) !== Math.floor(hitX);
       const corr = d * Math.cos(ra - pa); zBuf[i] = corr;
       const wallH = Math.min(H * 1.4, (H * 0.92) / Math.max(0.2, corr));
       const tex = hit === 2 ? texSet.crate : texSet.wall;
-      const texX = Math.floor((((px + cos * d) + (py + sin * d)) % 1) * 64);
-      ctx.globalAlpha = Math.max(0.22, 1 - corr / (weather === 'storm' ? 9 : 18));
+      const texU = sideNS ? (hitY % 1) : (hitX % 1);
+      const texX = Math.floor(((texU < 0 ? texU + 1 : texU)) * 64);
+      const shade = sideNS ? 0.72 : 1.0;
+      ctx.globalAlpha = Math.max(0.24, (1 - corr / (weather === 'storm' ? 9 : 19)) * shade);
       ctx.drawImage(tex, Math.max(0, Math.min(62, texX)), 0, 2, 128, i * colW, halfH - wallH / 2, colW + 1, wallH);
       if (muzzleGlow > 0.05 && corr < 8) { ctx.fillStyle = `rgba(251,191,36,${muzzleGlow * 0.28 * (1 - corr / 8)})`; ctx.fillRect(i * colW, halfH - wallH / 2, colW + 1, wallH); }
     }
@@ -918,7 +1019,8 @@
       const dist = Math.hypot(b.x - px, b.y - py);
       let ang = Math.atan2(b.y - py, b.x - px) - pa; while (ang > Math.PI) ang -= Math.PI * 2; while (ang < -Math.PI) ang += Math.PI * 2;
       if (Math.abs(ang) > fov * 0.72) continue;
-      const sx = (0.5 + ang / fov) * W, rIdx = Math.floor((sx / W) * rays); if (zBuf[rIdx] < dist - 0.15 && smokeActive <= 0) continue;
+      if (!hasLineOfSight(px, py, b.x, b.y) && smokeActive <= 0) continue;
+      const sx = (0.5 + ang / fov) * W;
       const bh = Math.min(120, 220 / Math.max(0.4, dist)), bw = bh * 0.55;
       ctx.fillStyle = '#ea580c'; ctx.fillRect(sx - bw / 2, halfH + bh * 0.1, bw, bh * 0.7);
       ctx.fillStyle = '#fde047'; ctx.fillRect(sx - bw / 2, halfH + bh * 0.35, bw, 5);
@@ -928,7 +1030,8 @@
       const dist = Math.hypot(pk.x - px, pk.y - py);
       let ang = Math.atan2(pk.y - py, pk.x - px) - pa; while (ang > Math.PI) ang -= Math.PI * 2; while (ang < -Math.PI) ang += Math.PI * 2;
       if (Math.abs(ang) > fov * 0.7) continue;
-      const sx = (0.5 + ang / fov) * W, rIdx = Math.floor((sx / W) * rays); if (zBuf[rIdx] < dist - 0.15) continue;
+      if (!hasLineOfSight(px, py, pk.x, pk.y)) continue;
+      const sx = (0.5 + ang / fov) * W;
       const sz = Math.min(44, 110 / Math.max(0.4, dist));
       ctx.fillStyle = pk.type === 'hp' ? '#22c55e' : '#eab308'; ctx.fillRect(sx - sz / 2, halfH + sz * 0.7, sz, sz * 0.7);
     }
@@ -946,12 +1049,12 @@
 
     for (const item of visibleEnemies) {
       const { e, dist, ang } = item;
+      const los = hasLineOfSight(px, py, e.x, e.y);
+      if (!los && uavTimer <= 0 && smokeActive <= 0) continue;
       const sx = (0.5 + ang / fov) * W;
-      const rIdx = Math.max(0, Math.min(rays - 1, Math.floor((sx / W) * rays)));
-      if (zBuf[rIdx] < dist - 0.15 && smokeActive <= 0 && uavTimer <= 0) continue;
       const eh = Math.min(H * 0.85, (H * 0.88) / Math.max(0.35, dist));
       const groundY = halfH + eh * 0.44;
-      drawEnemyCharacter(e, sx, groundY, eh, smokeActive > 0);
+      drawEnemyCharacter(e, sx, groundY, eh, smokeActive > 0 || (!los && uavTimer > 0));
     }
 
     if (smokeActive > 0) {
@@ -1048,7 +1151,14 @@
       const step = (e.zombie ? 0.036 : 0.026) * timeScale;
       const ex = e.x + e.dir * step;
       if (!isWall(ex, e.y)) { e.x = ex; e.walkPhase += step * 8.5; } else e.dir *= -1;
-      if (now > e.nextShot) { e.nextShot = now + 1500 + Math.random() * 1200; if (Math.random() < 0.3) { hp -= mode === 'rush' ? 14 : 7; streak = 0; if (hp <= 0) { redScore++; profile.deaths++; saveProfile(); hp = 100; px = 8; py = 2; } updateHUD(); } }
+      if (now > e.nextShot) {
+        e.nextShot = now + 1500 + Math.random() * 1200;
+        if (hasLineOfSight(e.x, e.y, px, py) && Math.random() < 0.35) {
+          hp -= mode === 'rush' ? 14 : 7; streak = 0;
+          if (hp <= 0) { redScore++; profile.deaths++; saveProfile(); hp = 100; px = 8; py = 2; }
+          updateHUD();
+        }
+      }
     }
     renderFrame();
   }
