@@ -194,7 +194,7 @@
 <aside id="lobbySidebar" class="map-dust2">
   <span class="menu-badge">● TAKTİKSEL FPS • V14 TAM SÜRÜM</span>
   <h1 class="title">ÇÖL OPERASYONU 3D</h1>
-  <p class="sub">Güneş huzmeleri, AO temas gölgesi, uzaklık sisi, skybox silüeti, eldivenli silah ve tam AI.</p>
+  <p class="sub">Düzeltilmiş yatay silah duruşu, sıfır kayma, güneş huzmeleri, AO temas gölgesi ve tam AI.</p>
 
   <div class="lobby-op-mini">
     <svg viewBox="0 0 80 96" width="54" height="64" xmlns="http://www.w3.org/2000/svg">
@@ -623,6 +623,7 @@
   window.toggleLobby = () => { document.getElementById('lobbySidebar').classList.toggle('collapsed'); };
   window.startGame = function() {
     clearBurstTimers();
+    joyX = 0; joyY = 0; joyId = null; lookId = null; joyKnob.style.transform = 'translate(0,0)';
     hp = 100; px = 8.0; py = 2.0; pa = Math.PI / 2; bombPlanted = false; bombTimer = 0; wave = 1; streak = 0; uavTimer = 0; uavCooldown = 0; smokeActive = 0;
     grenades = []; soundWaves = []; sparks = []; casings = []; muzzleSmokes = []; dustPuffs = []; debris = []; tracers = []; decals = []; shockwaves = []; floatingTexts = [];
     roundStats = { dmg: 0, maxDist: 0, hs: 0, loot: 0 };
@@ -714,10 +715,10 @@
     muzzleGlow = suppressed ? 0.15 : 1;
     if (!suppressed) { dynamicLight = Math.max(dynamicLight, 0.42); dynamicLightColor = '253,224,71'; }
     barrelHeat = Math.min(1, barrelHeat + 0.18);
-    if (!ecoOn && !suppressed) muzzleSmokes.push({ x: W * (adsOn ? 0.5 : 0.69), y: H * 0.58, r: 8, life: 1 });
+    if (!ecoOn && !suppressed) muzzleSmokes.push({ x: W * (adsOn ? 0.5 : 0.62), y: H * 0.62, r: 8, life: 1 });
     playSound(w.pitch); if (!suppressed) soundWaves.push({ x: px, y: py, r: 1 });
 
-    const startX = W * (adsOn ? 0.5 : 0.67), startY = H * 0.72;
+    const startX = W * (adsOn ? 0.5 : 0.62), startY = H * 0.72;
     const endX = W / 2 + (Math.random() - 0.5) * 14, endY = H / 2 + (Math.random() - 0.5) * 14;
     if (!w.melee) {
       tracers.push({ x1: startX, y1: startY, x2: endX, y2: endY, life: 1, color: curKey === 'awp' ? '#38bdf8' : '#fde047' });
@@ -796,85 +797,117 @@
   fireBtn.addEventListener('mousedown', () => { if (!editHudOn) { firing = fireMode === 'auto'; shoot(); } });
   window.addEventListener('mouseup', () => firing = false);
 
+  // Jiroskop ölü bölge (kendi kendine kaymayı engeller)
   window.addEventListener('deviceorientation', e => {
     if (!gyroOn || !running || e.gamma == null) return;
-    pa += (e.gamma * 0.00045) * sensMult;
+    const g = Math.abs(e.gamma) < 2.5 ? 0 : e.gamma;
+    pa += (g * 0.00032) * sensMult;
   });
 
-  function drawGlovedHands(ctx, skinColor) {
+  // Gerçekçi yatay eldivenli eller (silah gövdesinin önünde/altında görünür)
+  function drawGlovedHands(ctx, skinColor, isMelee) {
+    const gloveMain = skinColor || '#1e293b';
+    if (isMelee) {
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.roundRect(-24, -42, 46, 36, 12); ctx.fill();
+      return;
+    }
+    // Arka el (kabza / tetik)
     ctx.fillStyle = '#0f172a';
-    ctx.beginPath(); ctx.roundRect(-34, -82, 24, 92, 10); ctx.fill();
-    ctx.fillStyle = '#334155';
-    ctx.beginPath(); ctx.roundRect(-29, -116, 22, 38, 7); ctx.fill();
-    if (skinColor) { ctx.strokeStyle = skinColor; ctx.lineWidth = 2; ctx.strokeRect(-28, -114, 20, 34); }
+    ctx.beginPath(); ctx.roundRect(-24, -44, 58, 34, 12); ctx.fill();
+    // Ön destek eli (el kundağı altı)
+    ctx.fillStyle = gloveMain;
+    ctx.beginPath(); ctx.roundRect(-148, -96, 78, 30, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-142, -91, 64, 18);
   }
 
+  // Yatay/çapraz FPS silah duruşu
   function drawDetailedWeapon(W, H, w, skinColor) {
-    const bobX = Math.sin(bobPhase) * 6, bobY = Math.abs(Math.cos(bobPhase)) * 7;
-    const reloadDrop = Math.sin(reloadAnim * Math.PI) * 78;
-    const baseX = (tpsOn ? W * 0.34 : (adsOn ? W * 0.5 : W * 0.69)) + bobX;
-    const baseY = H + recoil + bobY + reloadDrop;
-    const scale = Math.max(0.75, Math.min(1.25, H / 620));
-    const metal = '#1e293b', dark = '#0b1120', steel = '#475569';
+    const bobX = Math.sin(bobPhase) * 7, bobY = Math.abs(Math.cos(bobPhase)) * 6;
+    const reloadDrop = Math.sin(reloadAnim * Math.PI) * 86;
+    const baseX = (tpsOn ? W * 0.42 : (adsOn ? W * 0.54 : W * 0.75)) + bobX;
+    const baseY = (adsOn ? H * 0.88 : H * 0.96) + recoil * 0.8 + bobY + reloadDrop;
+    const scale = Math.max(0.8, Math.min(1.3, H / 560));
     const bodyCol = skinColor || w.color;
-    let muzzleY = -235;
+    let muzzleX = -260;
 
     ctx.save();
     ctx.translate(baseX, baseY);
-    ctx.rotate(-reloadAnim * 0.25);
+    ctx.rotate(adsOn ? -0.06 : -0.34);
     ctx.scale(scale, scale);
 
-    drawGlovedHands(ctx, skinColor);
-
-    if (curKey === 'm4a1') {
-      ctx.rotate(adsOn ? 0 : -0.14);
-      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-24, -70, 48, 95, 16); ctx.fill();
-      ctx.fillStyle = dark; ctx.fillRect(-18, -62, 36, 70);
-      ctx.fillStyle = bodyCol; ctx.beginPath(); ctx.roundRect(-20, -182, 40, 128, 6); ctx.fill();
-      ctx.fillStyle = metal; ctx.fillRect(-14, -238, 28, 60);
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(-15, -148, 30, 26);
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.strokeRect(-11, -144, 22, 16);
-      ctx.fillStyle = steel; ctx.fillRect(-5, -274, 10, 40);
-      if (suppressed) { ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.roundRect(-8, -322, 16, 52, 4); ctx.fill(); muzzleY = -326; }
-      else { ctx.fillStyle = barrelHeat > 0.25 ? `rgba(251,146,60,${barrelHeat})` : '#020617'; ctx.fillRect(-7, -280, 14, 10); muzzleY = -282; }
-    } else if (curKey === 'ak47') {
-      ctx.rotate(adsOn ? 0 : -0.15);
-      ctx.fillStyle = '#78350f'; ctx.fillRect(-18, -72, 36, 82);
-      ctx.fillStyle = bodyCol; ctx.beginPath(); ctx.roundRect(-19, -184, 38, 118, 5); ctx.fill();
-      ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.roundRect(-15, -236, 30, 56, 4); ctx.fill();
-      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(-12, -110); ctx.quadraticCurveTo(-34, -100, -40, -68); ctx.lineTo(-22, -64); ctx.quadraticCurveTo(-18, -90, 6, -98); ctx.closePath(); ctx.fill();
-      muzzleY = suppressed ? -326 : -282;
-    } else if (curKey === 'awp') {
-      ctx.rotate(adsOn ? 0 : -0.1);
-      ctx.fillStyle = '#14532d'; ctx.beginPath(); ctx.roundRect(-22, -172, 44, 180, 8); ctx.fill();
-      ctx.fillStyle = metal; ctx.fillRect(-7, -308, 14, 140);
-      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-14, -198, 28, 72, 10); ctx.fill();
-      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, -162, 7, 0, Math.PI * 2); ctx.fill();
-      muzzleY = -326;
-    } else if (curKey === 'm870') {
-      ctx.rotate(adsOn ? 0 : -0.12);
-      const pOff = Math.sin(pumpAnim * Math.PI) * 24;
-      ctx.fillStyle = '#78350f'; ctx.fillRect(-18, -80, 36, 90);
-      ctx.fillStyle = metal; ctx.beginPath(); ctx.roundRect(-19, -190, 38, 114, 6); ctx.fill();
-      ctx.fillStyle = steel; ctx.fillRect(-11, -280, 22, 96);
-      ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.roundRect(-16, -216 + pOff, 32, 42, 6); ctx.fill();
-      muzzleY = -286;
-    } else if (curKey === 'm9') {
-      ctx.rotate(adsOn ? 0 : -0.08);
-      const slideBack = recoil * 1.4;
-      ctx.fillStyle = dark; ctx.beginPath(); ctx.roundRect(-14, -150, 28, 86, 4); ctx.fill();
-      ctx.fillStyle = skinColor || '#475569'; ctx.beginPath(); ctx.roundRect(-13, -184 + slideBack, 26, 78, 3); ctx.fill();
-      muzzleY = suppressed ? -238 : -188;
-    } else {
+    if (curKey === 'knife') {
       const swing = Math.sin(slashAnim * Math.PI);
-      ctx.rotate(-0.45 + swing * 1.25);
+      ctx.rotate(-0.2 + swing * 1.15);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.roundRect(-55, -72, 60, 22, 6); ctx.fill();
       ctx.fillStyle = '#cbd5e1';
-      ctx.beginPath(); ctx.moveTo(-10, -84); ctx.lineTo(-10, -186); ctx.lineTo(0, -220); ctx.lineTo(12, -168); ctx.lineTo(12, -84); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-55, -72); ctx.lineTo(-155, -66); ctx.lineTo(-175, -56); ctx.lineTo(-140, -50); ctx.lineTo(-55, -50); ctx.closePath(); ctx.fill();
+      drawGlovedHands(ctx, skinColor, true);
+      ctx.restore();
+      return;
     }
 
-    if (muzzleGlow > 0.05 && curKey !== 'knife') {
+    if (curKey === 'm9') {
+      const slideBack = recoil * 0.9;
+      // Kabza
+      ctx.fillStyle = '#0b1120';
+      ctx.beginPath(); ctx.roundRect(-38, -86, 36, 72, 6); ctx.fill();
+      // Kızak
+      ctx.fillStyle = skinColor || '#475569';
+      ctx.beginPath(); ctx.roundRect(-132 + slideBack, -112, 118, 30, 4); ctx.fill();
+      if (suppressed) { ctx.fillStyle = '#020617'; ctx.fillRect(-196 + slideBack, -108, 66, 20); muzzleX = -202; }
+      else muzzleX = -140;
+      drawGlovedHands(ctx, skinColor, true);
+    } else if (curKey === 'awp') {
+      // Ana gövde
+      ctx.fillStyle = '#14532d';
+      ctx.beginPath(); ctx.roundRect(-195, -116, 198, 38, 8); ctx.fill();
+      // Uzun namlu
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-295, -106, 108, 14);
+      // Dürbün
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.roundRect(-132, -148, 104, 24, 8); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-134, -144, 6, 16);
+      muzzleX = -302;
+      drawGlovedHands(ctx, skinColor, false);
+    } else if (curKey === 'm870') {
+      const pOff = Math.sin(pumpAnim * Math.PI) * 26;
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.roundRect(-185, -116, 188, 34, 7); ctx.fill();
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(-270, -108, 92, 18);
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath(); ctx.roundRect(-170 + pOff, -96, 62, 26, 6); ctx.fill();
+      muzzleX = -276;
+      drawGlovedHands(ctx, skinColor, false);
+    } else {
+      // M4A1 / AK-47 Ana gövde (yatay silüet)
+      ctx.fillStyle = bodyCol;
+      ctx.beginPath(); ctx.roundRect(-175, -116, 178, 36, 7); ctx.fill();
+      // Üst ray / optik
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-110, -134, 86, 18);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(-96, -130, 44, 10);
+      // Namlu ve susturucu
+      ctx.fillStyle = barrelHeat > 0.25 ? `rgba(251,146,60,${Math.min(1, 0.35 + barrelHeat)})` : '#334155';
+      ctx.fillRect(-255, -108, 84, 15);
+      if (suppressed) { ctx.fillStyle = '#020617'; ctx.fillRect(-318, -110, 66, 19); muzzleX = -324; }
+      else muzzleX = -260;
+      // Eğimli şarjör
+      ctx.save(); ctx.translate(-72, -82); ctx.rotate(0.24);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-14, 0, 28, 62); ctx.restore();
+      drawGlovedHands(ctx, skinColor, false);
+    }
+
+    if (muzzleGlow > 0.05) {
       ctx.fillStyle = `rgba(253,224,71,${muzzleGlow})`;
-      ctx.beginPath(); ctx.arc(0, muzzleY, (suppressed ? 12 : 28) * muzzleGlow, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(muzzleX, -100, (suppressed ? 14 : 30) * muzzleGlow, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
@@ -1023,17 +1056,15 @@
       const topY = halfH - wallH / 2;
       ctx.globalAlpha = Math.max(0.24, (1 - corr / (weather === 'storm' ? 9 : 19)) * shade);
       ctx.drawImage(tex, Math.max(0, Math.min(62, texX)), 0, 2, 128, i * colW, topY, colW + 1, wallH);
-      // Uzaklık sisi harmanlama
       const fogA = Math.min(0.58, corr / 22);
       ctx.fillStyle = `rgba(${cfg.fogRgb},${fogA})`;
       ctx.fillRect(i * colW, topY, colW + 1, wallH);
-      // Duvar-zemin AO
       ctx.fillStyle = 'rgba(2,6,23,0.45)';
       ctx.fillRect(i * colW, topY + wallH - Math.max(4, wallH * 0.12), colW + 1, Math.max(4, wallH * 0.12));
     }
     ctx.globalAlpha = 1;
 
-    // Yere Düşmüş Düşmanlar (Devrilme Animasyonu)
+    // Yere Düşmüş Düşmanlar
     for (const db of deadBodies) {
       const dist = Math.hypot(db.x - px, db.y - py);
       let ang = Math.atan2(db.y - py, db.x - px) - pa; while (ang > Math.PI) ang -= Math.PI * 2; while (ang < -Math.PI) ang += Math.PI * 2;
@@ -1089,7 +1120,7 @@
 
     if (smokeActive > 0) { smokeActive--; ctx.fillStyle = `rgba(203,213,225,${Math.min(0.45, smokeActive / 220)})`; ctx.fillRect(0, halfH * 0.4, W, H); }
 
-    // Ortam Partikülleri
+    // Ortam Partikülleri (rüzgâr sadece partikülleri iter)
     for (const p of ambientParticles) {
       p.x = (p.x + p.vx + (windOn ? 0.008 : 0) + 1) % 1; p.y = (p.y + p.vy + 1) % 1;
       ctx.fillStyle = currentMap === 'forest' ? `rgba(187,247,208,${p.a})` : (currentMap === 'arena' ? `rgba(56,189,248,${p.a})` : `rgba(253,230,138,${p.a})`);
@@ -1182,9 +1213,10 @@
 
     strafeTilt += ((mx * 0.042) - strafeTilt) * 0.18;
 
+    // Karakter hareketi (rüzgâr itmesi kaldırıldı -> sıfır kayma)
     const speed = WEAPONS[curKey].speed * (crouched ? 0.6 : 1) * (slideTimer > 0 ? 1.8 : 1) * timeScale;
     if (slideTimer > 0) slideTimer--;
-    const nx = px + (Math.cos(pa) * (-my) - Math.sin(pa) * mx) * speed + (windOn ? 0.008 : 0);
+    const nx = px + (Math.cos(pa) * (-my) - Math.sin(pa) * mx) * speed;
     const ny = py + (Math.sin(pa) * (-my) + Math.cos(pa) * mx) * speed;
     const moved = Math.hypot(nx - px, ny - py);
     if (!isWall(nx, py)) px = nx; if (!isWall(px, ny)) py = ny;
