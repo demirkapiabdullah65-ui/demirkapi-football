@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#090d16">
-<title>Çöl Operasyonu 3D - Tam Sürüm v16 Procedural Geo</title>
+<title>Çöl Operasyonu 3D - Tam Sürüm v17 Surface Shaders</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
@@ -199,9 +199,9 @@
 </div>
 
 <aside id="lobbySidebar" class="map-dust2">
-  <span class="menu-badge">● TAKTİKSEL FPS • V16 PROCEDURAL GEO</span>
+  <span class="menu-badge">● TAKTİKSEL FPS • V17 SURFACE SHADERS</span>
   <h1 class="title">ÇÖL OPERASYONU 3D</h1>
-  <p class="sub">CSG Boolean, Spline Extrude, Heightmap Terrain, BSP Grid, Voronoi Fracture, Instanced Scatter & Lathe.</p>
+  <p class="sub">Wetness/Puddle Mask, POM, Triplanar Projection, UV Scroll/Flowmap & Top-Down Dust/Moss.</p>
 
   <div class="lobby-op-mini">
     <svg viewBox="0 0 80 96" width="54" height="64" xmlns="http://www.w3.org/2000/svg">
@@ -333,14 +333,14 @@
   const mmCanvas = document.getElementById('minimap'), mmCtx = mmCanvas.getContext('2d');
   const hmCanvas = document.getElementById('heatmapCanvas'), hmCtx = hmCanvas.getContext('2d');
 
-  const SAVE_KEY = 'col_operasyonu_save_v16', HUD_KEY = 'col_operasyonu_hud_v16';
+  const SAVE_KEY = 'col_operasyonu_save_v17', HUD_KEY = 'col_operasyonu_hud_v17';
   let mode = 'capture', currentMap = 'dust2', weather = 'day';
   let lowGrav = false, windOn = false, tpsOn = false, crouched = false, slideTimer = 0, ecoOn = false, suppressed = false;
   let sensMult = 1.0, fpsCap = 60, lastFrameTime = 0, timeScale = 1.0, slowMoTimer = 0;
   let bombPlanted = false, bombTimer = 0, wave = 1, streak = 0, bestStreak = 0;
   let uavTimer = 0, uavCooldown = 0, radarPulse = 0, smokeActive = 0;
   let bobPhase = 0, pumpAnim = 0, slashAnim = 0, reloadAnim = 0, shakeMag = 0, damageGlow = 0, chromaGlow = 0, dirDmgGlow = 0, strafeTilt = 0;
-  let dynamicLight = 0, dynamicLightColor = '251,191,36', lightningAlpha = 0, cloudOffset = 0;
+  let dynamicLight = 0, dynamicLightColor = '251,191,36', lightningAlpha = 0, cloudOffset = 0, flowOffset = 0;
   let dmgLog = [], heatPoints = [], soundWaves = [], grenades = [], barrels = [], pickups = [], scorches = [];
   let sparks = [], casings = [], muzzleSmokes = [], dustPuffs = [], debris = [], ambientParticles = [], tracers = [], decals = [], shockwaves = [], floatingTexts = [], floorProps = [];
   let deadBodies = [], burstTimers = [], fractures = [];
@@ -356,11 +356,8 @@
   let roundStats = { dmg: 0, maxDist: 0, hs: 0, loot: 0 };
   const keysDown = new Set();
 
-  // --- Procedural Noise & fBM ---
-  function hash2(x, y, seed = 1337) {
-    let n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453123;
-    return n - Math.floor(n);
-  }
+  // --- Noise & fBM ---
+  function hash2(x, y, seed = 1337) { let n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453123; return n - Math.floor(n); }
   function perlinNoise(x, y, seed = 1337) {
     const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
     const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
@@ -368,22 +365,17 @@
     return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
   }
   function simplexNoise(x, y, seed = 9001) {
-    const s = (x + y) * 0.3660254;
-    const i = Math.floor(x + s), j = Math.floor(y + s);
-    const t = (i + j) * 0.2113248;
+    const s = (x + y) * 0.3660254, i = Math.floor(x + s), j = Math.floor(y + s), t = (i + j) * 0.2113248;
     const x0 = x - (i - t), y0 = y - (j - t);
     const n1 = hash2(i, j, seed) * Math.max(0, 0.5 - (x0 * x0 + y0 * y0));
     const n2 = hash2(i + 1, j + 1, seed + 17) * Math.max(0, 0.5 - ((x0 - 0.5) * (x0 - 0.5) + (y0 - 0.5) * (y0 - 0.5)));
     return Math.min(1, (n1 + n2) * 2.4);
   }
   function worleyCellular(x, y, seed = 77) {
-    const ix = Math.floor(x), iy = Math.floor(y);
-    let d1 = 99, d2 = 99;
+    const ix = Math.floor(x), iy = Math.floor(y); let d1 = 99, d2 = 99;
     for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
-      const px0 = ix + ox + hash2(ix + ox, iy + oy, seed);
-      const py0 = iy + oy + hash2(ix + ox, iy + oy, seed + 91);
-      const d = Math.hypot(x - px0, y - py0);
-      if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+      const px0 = ix + ox + hash2(ix + ox, iy + oy, seed), py0 = iy + oy + hash2(ix + ox, iy + oy, seed + 91);
+      const d = Math.hypot(x - px0, y - py0); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
     }
     return { edge: Math.max(0, 1 - (d2 - d1) * 4.2), cell: d1 };
   }
@@ -396,93 +388,92 @@
     return val / Math.max(0.001, norm);
   }
 
-  // --- v16 Procedural Geometry Pipelines ---
+  // --- v17 Surface Shaders ---
+  function buildWetnessMask(w, h, seed = 313) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), img = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = x / w, v = y / h;
+      const puddle = fbm(u * 5.5, v * 5.5, 3, seed, false);
+      const mask = Math.max(0, (puddle - 0.52) * 2.4);
+      const idx = (y * w + x) * 4;
+      img.data[idx] = 15; img.data[idx + 1] = 23; img.data[idx + 2] = 42;
+      img.data[idx + 3] = Math.round(Math.min(1, mask) * 165);
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+
+  function buildTopDownMask(w, h, style, seed = 919) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), img = g.createImageData(w, h);
+    const col = style === 'forest' ? [74, 222, 128] : (style === 'arena' ? [56, 189, 248] : [253, 224, 138]);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = x / w, v = y / h;
+      const topSlope = Math.max(0, 1 - v * 2.6);
+      const n = fbm(u * 7, v * 4, 3, seed, false);
+      const amt = Math.max(0, topSlope * (n - 0.35) * 1.9);
+      const idx = (y * w + x) * 4;
+      img.data[idx] = col[0]; img.data[idx + 1] = col[1]; img.data[idx + 2] = col[2];
+      img.data[idx + 3] = Math.round(Math.min(1, amt) * 150);
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+
+  function samplePomUv(texU, dist, viewAng, heightVal = 0.5) {
+    const depthScale = Math.min(0.08, 0.035 / Math.max(0.4, dist));
+    const offset = (heightVal - 0.5) * depthScale * Math.sin(viewAng * 2.2);
+    const u = (texU + offset) % 1;
+    return u < 0 ? u + 1 : u;
+  }
+
+  function sampleTriplanar(texSet, sideNS, hitX, hitY, corr) {
+    const sx = Math.abs(Math.cos(pa)), sy = Math.abs(Math.sin(pa));
+    const wx = sideNS ? Math.max(0.55, sx) : 0.35;
+    const wy = sideNS ? 0.35 : Math.max(0.55, sy);
+    const norm = wx + wy;
+    return { wx: wx / norm, wy: wy / norm, wetBoost: corr < 6 ? 0.25 : 0.08 };
+  }
+
+  // --- v16 Procedural Geometry ---
   function buildBspOrGridMap(baseGrid, seed = 101) {
     const g = baseGrid.map(row => row.slice());
-    // BSP benzeri iç oda/koridor bağlantıları (merkez ve yan geçitleri aç)
-    const rooms = [
-      { x: 2, y: 2, w: 4, h: 3 },
-      { x: 10, y: 2, w: 4, h: 3 },
-      { x: 6, y: 6, w: 4, h: 4 },
-      { x: 2, y: 11, w: 4, h: 3 },
-      { x: 10, y: 11, w: 4, h: 3 }
-    ];
-    for (const r of rooms) {
-      for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
-        if (g[y][x] === 1 && hash2(x, y, seed) > 0.25) g[y][x] = 0;
-      }
-    }
-    // CSG Boolean çıkarım: orta koridorlarda pencere/geçit boşlukları
-    const applyCsgCarve = (cx, cy, radius) => {
-      for (let y = Math.max(1, cy - radius); y <= Math.min(14, cy + radius); y++) {
-        for (let x = Math.max(1, cx - radius); x <= Math.min(14, cx + radius); x++) {
-          if (Math.hypot(x - cx, y - cy) <= radius * 0.72 && g[y][x] === 2) g[y][x] = 0;
-        }
-      }
-    };
-    applyCsgCarve(8, 5, 1);
-    applyCsgCarve(8, 10, 1);
+    const rooms = [{ x: 2, y: 2, w: 4, h: 3 }, { x: 10, y: 2, w: 4, h: 3 }, { x: 6, y: 6, w: 4, h: 4 }, { x: 2, y: 11, w: 4, h: 3 }, { x: 10, y: 11, w: 4, h: 3 }];
+    for (const r of rooms) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (g[y][x] === 1 && hash2(x, y, seed) > 0.25) g[y][x] = 0;
+    const applyCsgCarve = (cx, cy, radius) => { for (let y = Math.max(1, cy - radius); y <= Math.min(14, cy + radius); y++) for (let x = Math.max(1, cx - radius); x <= Math.min(14, cx + radius); x++) if (Math.hypot(x - cx, y - cy) <= radius * 0.72 && g[y][x] === 2) g[y][x] = 0; };
+    applyCsgCarve(8, 5, 1); applyCsgCarve(8, 10, 1);
     return { grid: g, rooms };
   }
-
   function buildTerrainHeightmap(cols = 64, seed = 505) {
     const h = new Float32Array(cols);
-    for (let i = 0; i < cols; i++) {
-      const u = i / cols;
-      const dune = fbm(u * 6, 1.7, 4, seed, false);
-      const ridge = simplexNoise(u * 11, 3.1, seed + 19);
-      h[i] = dune * 0.75 + ridge * 0.25;
-    }
+    for (let i = 0; i < cols; i++) { const u = i / cols; h[i] = fbm(u * 6, 1.7, 4, seed, false) * 0.75 + simplexNoise(u * 11, 3.1, seed + 19) * 0.25; }
     return h;
   }
-
   function buildSplineProfile(points, samples = 18) {
     const out = [];
-    for (let i = 0; i < points.length - 1; i++) {
-      const a = points[i], b = points[i + 1];
-      for (let s = 0; s < samples; s++) {
-        const t = s / samples;
-        out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-      }
-    }
-    out.push(points[points.length - 1]);
-    return out;
+    for (let i = 0; i < points.length - 1; i++) { const a = points[i], b = points[i + 1]; for (let s = 0; s < samples; s++) { const t = s / samples; out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }); } }
+    out.push(points[points.length - 1]); return out;
   }
-
   function buildLatheProfile(radii) {
-    // Simetrik eksen dönüş profili (üst + alt yansıma)
     const top = radii.map((r, i) => ({ x: i / Math.max(1, radii.length - 1), y: -r }));
     const bot = radii.slice().reverse().map((r, i) => ({ x: 1 - i / Math.max(1, radii.length - 1), y: r }));
     return top.concat(bot);
   }
-
   function buildInstancedScatter(count = 42, seed = 88) {
     const path = new Path2D();
-    for (let i = 0; i < count; i++) {
-      const x = (hash2(i, 1, seed) - 0.5) * 1.9;
-      const depth = 0.08 + hash2(i, 2, seed) * 0.9;
-      const sz = 2 + hash2(i, 3, seed) * 5;
-      path.rect(x, depth, sz, sz * 0.65);
-    }
+    for (let i = 0; i < count; i++) path.rect((hash2(i, 1, seed) - 0.5) * 1.9, 0.08 + hash2(i, 2, seed) * 0.9, 2 + hash2(i, 3, seed) * 5, (2 + hash2(i, 3, seed) * 5) * 0.65);
     return path;
   }
-
   function spawnVoronoiFracture(x, y, count = 7, color = '#94a3b8') {
     for (let i = 0; i < count; i++) {
-      const ang = (i / count) * Math.PI * 2 + Math.random() * 0.5;
-      const spd = 2.2 + Math.random() * 6.5;
-      const pts = [];
-      const sides = 3 + (i % 3);
-      for (let k = 0; k < sides; k++) {
-        const a = (k / sides) * Math.PI * 2;
-        const r = 4 + Math.random() * 7;
-        pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
-      }
+      const ang = (i / count) * Math.PI * 2 + Math.random() * 0.5, spd = 2.2 + Math.random() * 6.5, pts = [], sides = 3 + (i % 3);
+      for (let k = 0; k < sides; k++) { const a = (k / sides) * Math.PI * 2, r = 4 + Math.random() * 7; pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r }); }
       fractures.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 3.2, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.32, life: 1.25, pts, color });
     }
   }
 
-  // --- Procedural PBR Maps (v15) ---
+  // --- v15 PBR Maps ---
   function buildPBRMaps(w, h, seed, style) {
     const bump = document.createElement('canvas'); bump.width = w; bump.height = h;
     const bCtx = bump.getContext('2d'), bImg = bCtx.createImageData(w, h);
@@ -498,19 +489,15 @@
       const ripple = Math.sin((u * 14 + v * 6 + baseFbm * 2.2) * Math.PI) * 0.5 + 0.5;
       const crack = worleyCellular(u * 7, v * 10, seed + 55).edge;
       const rust = simplexNoise(u * 10, v * 10, seed + 123);
-      const borderDist = Math.min(u, 1 - u, v, 1 - v);
-      const curMask = Math.max(0, 1 - borderDist * 14);
+      const borderDist = Math.min(u, 1 - u, v, 1 - v), curMask = Math.max(0, 1 - borderDist * 14);
       const wear = Math.min(1, curMask * 0.72 + (crack > 0.65 ? 0.25 : 0) + (rust > 0.62 ? 0.22 : 0));
-
       let hVal = baseFbm * 0.65 + ripple * 0.2 - crack * 0.35;
       if (style === 'dust2') hVal = baseFbm * 0.55 + ripple * 0.35 - crack * 0.25;
       if (style === 'weapon') hVal = baseFbm * 0.45 + (1 - Math.abs(v - 0.5) * 2) * 0.2 - crack * 0.3;
       heightField[y * w + x] = Math.max(0, Math.min(1, hVal));
-
       const isGrip = style === 'weapon' && u < 0.34 && v > 0.45;
       const roughness = isGrip ? 0.86 : Math.max(0.16, Math.min(0.95, 0.52 + (1 - baseFbm) * 0.32 - wear * 0.28));
       const metalness = isGrip ? 0.08 : (style === 'weapon' ? Math.min(1, 0.68 + wear * 0.26) : (style === 'arena' ? 0.55 : 0.14));
-
       const idx = (y * w + x) * 4;
       rmImg.data[idx] = Math.round(roughness * 255); rmImg.data[idx + 1] = Math.round(metalness * 255); rmImg.data[idx + 2] = Math.round(rust * 255); rmImg.data[idx + 3] = 255;
       const ewVal = Math.round(wear * 255);
@@ -520,33 +507,21 @@
       const xl = Math.max(0, x - 1), xr = Math.min(w - 1, x + 1), yu = Math.max(0, y - 1), yd = Math.min(h - 1, y + 1);
       const dx = (heightField[y * w + xr] - heightField[y * w + xl]) * 2.4, dy = (heightField[yd * w + x] - heightField[yu * w + x]) * 2.4;
       const len = Math.hypot(dx, dy, 1), idx = (y * w + x) * 4;
-      bImg.data[idx] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
-      bImg.data[idx + 1] = Math.round(((-dy / len) * 0.5 + 0.5) * 255);
-      bImg.data[idx + 2] = Math.round(((1 / len) * 0.5 + 0.5) * 255);
-      bImg.data[idx + 3] = 255;
+      bImg.data[idx] = Math.round(((-dx / len) * 0.5 + 0.5) * 255); bImg.data[idx + 1] = Math.round(((-dy / len) * 0.5 + 0.5) * 255); bImg.data[idx + 2] = Math.round(((1 / len) * 0.5 + 0.5) * 255); bImg.data[idx + 3] = 255;
     }
     bCtx.putImageData(bImg, 0, 0); rmCtx.putImageData(rmImg, 0, 0); ewCtx.putImageData(ewImg, 0, 0);
-    return { bump, roughMetal, edgeWear };
+    return { bump, roughMetal, edgeWear, heightField };
   }
 
-  const SKINS = {
-    default: { name: 'Standart', color: null }, desert: { name: 'Çöl Kamuflaj', color: '#ca8a04' },
-    crimson: { name: 'Kızıl Ejder', color: '#b91c1c' }, gold: { name: 'Altın Kaplama', color: '#eab308' },
-    neon: { name: 'Siber Neon', color: '#06b6d4' }
-  };
+  const SKINS = { default: { name: 'Standart', color: null }, desert: { name: 'Çöl Kamuflaj', color: '#ca8a04' }, crimson: { name: 'Kızıl Ejder', color: '#b91c1c' }, gold: { name: 'Altın Kaplama', color: '#eab308' }, neon: { name: 'Siber Neon', color: '#06b6d4' } };
   let trialSkinKey = null;
   let profile = { kills: 0, deaths: 0, headshots: 0, totalEarned: 800, mvp: 0, unlockedSkins: ['default'], activeSkin: 'default', lastSpin: '', weaponKills: {} };
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) profile = Object.assign(profile, JSON.parse(raw)); } catch (e) {}
   function saveProfile() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(profile)); } catch (e) {} }
-
   function syncMenuPreview() {
-    document.getElementById('menuKills').textContent = profile.kills;
-    document.getElementById('menuMoney').textContent = '$' + money;
-    const sk = SKINS[trialSkinKey || profile.activeSkin] || SKINS.default;
-    document.getElementById('menuSkinLabel').textContent = sk.name;
-    const sb = document.getElementById('lobbySidebar');
-    sb.classList.remove('map-dust2', 'map-forest', 'map-arena');
-    sb.classList.add('map-' + currentMap);
+    document.getElementById('menuKills').textContent = profile.kills; document.getElementById('menuMoney').textContent = '$' + money;
+    const sk = SKINS[trialSkinKey || profile.activeSkin] || SKINS.default; document.getElementById('menuSkinLabel').textContent = sk.name;
+    const sb = document.getElementById('lobbySidebar'); sb.classList.remove('map-dust2', 'map-forest', 'map-arena'); sb.classList.add('map-' + currentMap);
   }
 
   const WEAPONS = {
@@ -563,24 +538,9 @@
   const CAP_ZONE = { x: 8.0, y: 8.0, r: 1.9 };
 
   const RAW_GRIDS = {
-    dust2: [
-      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,0,1,0,0,1,0,0,0,2,0,1],[1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1],
-      [1,0,0,1,1,0,0,0,0,0,0,1,1,0,0,1],[1,0,0,2,0,0,0,2,2,0,0,0,2,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,0,0,1,0,0,0,0,1,0,0,1,1,1],
-      [1,1,1,0,0,1,0,0,0,0,1,0,0,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,2,0,1,1,0,2,0,0,2,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-      [1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],[1,0,0,1,0,0,2,0,0,2,0,0,1,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
-    ],
-    forest: [
-      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,2,0,0,0,0,2,0,0,2,0,1],[1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
-      [1,0,0,2,0,0,0,2,2,0,0,0,2,0,0,1],[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],[1,0,2,0,0,1,0,0,0,0,1,0,0,2,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-      [1,0,0,1,0,0,2,0,0,2,0,0,1,0,0,1],[1,0,2,1,0,0,0,0,0,0,0,0,1,2,0,1],[1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],[1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
-      [1,0,0,2,0,0,0,0,0,0,0,0,2,0,0,1],[1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
-    ],
-    arena: [
-      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,1,1,0,0,0,0,0,0,1,1,0,0,1],
-      [1,0,0,1,0,0,0,2,2,0,0,0,1,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,0,1,0,0,1,0,0,0,2,0,1],[1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1],
-      [1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1],[1,0,2,0,0,0,0,0,0,0,0,0,0,2,0,1],[1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],[1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],
-      [1,0,0,1,1,0,0,2,2,0,0,1,1,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
-    ]
+    dust2: [[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,0,1,0,0,1,0,0,0,2,0,1],[1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1],[1,0,0,1,1,0,0,0,0,0,0,1,1,0,0,1],[1,0,0,2,0,0,0,2,2,0,0,0,2,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,0,0,1,0,0,0,0,1,0,0,1,1,1],[1,1,1,0,0,1,0,0,0,0,1,0,0,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,2,0,1,1,0,2,0,0,2,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],[1,0,0,1,0,0,2,0,0,2,0,0,1,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]],
+    forest: [[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,2,0,0,0,0,2,0,0,2,0,1],[1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],[1,0,0,2,0,0,0,2,2,0,0,0,2,0,0,1],[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],[1,0,2,0,0,1,0,0,0,0,1,0,0,2,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,1,0,0,2,0,0,2,0,0,1,0,0,1],[1,0,2,1,0,0,0,0,0,0,0,0,1,2,0,1],[1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],[1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],[1,0,0,2,0,0,0,0,0,0,0,0,2,0,0,1],[1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]],
+    arena: [[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,1,1,0,0,0,0,0,0,1,1,0,0,1],[1,0,0,1,0,0,0,2,2,0,0,0,1,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,0,0,0,1,0,0,1,0,0,0,2,0,1],[1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1],[1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1],[1,0,2,0,0,0,0,0,0,0,0,0,0,2,0,1],[1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],[1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],[1,0,0,1,1,0,0,2,2,0,0,1,1,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]]
   };
 
   const MAPS = {
@@ -593,26 +553,22 @@
   const BULLET_LATHE = buildLatheProfile([0.1, 0.35, 0.55, 0.5, 0.25, 0.05]);
   const SCOPE_LATHE = buildLatheProfile([0.65, 0.72, 0.9, 0.95, 0.78, 0.62]);
 
-  let floorProps = [];
-  function initFloorProps() { floorProps = []; for (let i = 0; i < 36; i++) floorProps.push({ x: (Math.random() - 0.5) * 1.8, depth: 0.1 + Math.random() * 0.88, sz: 2 + Math.random() * 5 }); }
-  initFloorProps();
-
   const TEXTURES = {};
   const WEAPON_PBR = buildPBRMaps(64, 64, 777, 'weapon');
   function buildTextures() {
     for (const key of Object.keys(MAPS)) {
       const cfg = MAPS[key];
       const pbr = buildPBRMaps(64, 128, key.charCodeAt(0) * 97, key);
+      const wetness = buildWetnessMask(128, 128, key.charCodeAt(0) * 41);
+      const topMask = buildTopDownMask(64, 128, key, key.charCodeAt(0) * 67);
       const makeWall = () => {
         const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
         g.fillStyle = cfg.wallA; g.fillRect(0, 0, 64, 128);
         g.globalAlpha = 0.34; g.drawImage(pbr.bump, 0, 0);
         g.globalAlpha = 0.42; g.globalCompositeOperation = 'lighter'; g.drawImage(pbr.edgeWear, 0, 0);
-        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-        // Spline / Curve Extrusion duvar pervazı
-        g.strokeStyle = 'rgba(15,23,42,0.55)'; g.lineWidth = 3; g.beginPath();
-        SPLINE_TRIM.forEach((pt, idx) => idx === 0 ? g.moveTo(pt.x, pt.y) : g.lineTo(pt.x, pt.y));
-        g.stroke();
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.75; g.drawImage(topMask, 0, 0);
+        g.globalAlpha = 1; g.strokeStyle = 'rgba(15,23,42,0.55)'; g.lineWidth = 3; g.beginPath();
+        SPLINE_TRIM.forEach((pt, idx) => idx === 0 ? g.moveTo(pt.x, pt.y) : g.lineTo(pt.x, pt.y)); g.stroke();
         return c;
       };
       const makeCrate = () => {
@@ -620,19 +576,18 @@
         g.fillStyle = cfg.crateA; g.fillRect(0, 0, 64, 128);
         g.globalAlpha = 0.28; g.drawImage(pbr.roughMetal, 0, 0);
         g.globalAlpha = 0.35; g.drawImage(pbr.edgeWear, 0, 0);
-        g.globalAlpha = 1;
-        g.strokeStyle = 'rgba(15,23,42,0.58)'; g.lineWidth = 5; g.strokeRect(4, 6, 56, 116);
+        g.globalAlpha = 0.65; g.drawImage(topMask, 0, 0);
+        g.globalAlpha = 1; g.strokeStyle = 'rgba(15,23,42,0.58)'; g.lineWidth = 5; g.strokeRect(4, 6, 56, 116);
         g.lineWidth = 4; g.beginPath(); g.moveTo(6, 8); g.lineTo(58, 120); g.moveTo(58, 8); g.lineTo(6, 120); g.stroke();
         return c;
       };
-      TEXTURES[key] = { wall: makeWall(), crate: makeCrate(), pbr };
+      TEXTURES[key] = { wall: makeWall(), crate: makeCrate(), pbr, wetness, topMask };
     }
   }
   buildTextures();
 
   function initParticles() {
-    ambientParticles = [];
-    const n = ecoOn ? 16 : 48;
+    ambientParticles = []; const n = ecoOn ? 16 : 48;
     for (let i = 0; i < n; i++) ambientParticles.push({ x: Math.random(), y: Math.random(), vx: (Math.random() - 0.3) * 0.004, vy: (Math.random() - 0.4) * 0.003, sz: 1.5 + Math.random() * 3.2, a: 0.25 + Math.random() * 0.45 });
   }
   initParticles();
@@ -679,33 +634,22 @@
       osc.frequency.setValueAtTime(f0, t); osc.frequency.exponentialRampToValueAtTime(40, t + dur);
       g.gain.setValueAtTime(suppressed ? vol * 0.45 : vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t + dur);
-      const echoGain = (!suppressed && echoOn) ? MAPS[currentMap].echo : 0;
-      if (echoGain > 0.08) {
-        const osc2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
-        osc2.type = 'triangle'; osc2.frequency.setValueAtTime(freq * 0.72, t + 0.12); osc2.frequency.exponentialRampToValueAtTime(45, t + 0.12 + dur);
-        g2.gain.setValueAtTime(vol * echoGain * 1.4, t + 0.12); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.12 + dur);
-        osc2.connect(g2); g2.connect(audioCtx.destination); osc2.start(t + 0.12); osc2.stop(t + 0.12 + dur);
-      }
     } catch (e) {}
   }
 
   function isWall(x, y) { const gx = Math.floor(x), gy = Math.floor(y); const g = MAPS[currentMap].grid; return (gx < 0 || gy < 0 || gy >= 16 || gx >= 16) ? 1 : g[gy][gx]; }
   function hasLineOfSight(x1, y1, x2, y2) {
-    const dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy);
-    const steps = Math.max(1, Math.ceil(dist / 0.12));
+    const dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy), steps = Math.max(1, Math.ceil(dist / 0.12));
     for (let i = 1; i < steps; i++) { const t = i / steps; if (isWall(x1 + dx * t, y1 + dy * t)) return false; }
     return true;
   }
 
   function detonateBarrel(b) {
-    barrels = barrels.filter(x => x !== b);
-    scorches.push({ x: b.x, y: b.y });
+    barrels = barrels.filter(x => x !== b); scorches.push({ x: b.x, y: b.y });
     shockwaves.push({ x: canvas.width / 2, y: canvas.height / 2, r: 16, maxR: 250, life: 1 });
     dynamicLight = 0.85; dynamicLightColor = '251,146,60'; chromaGlow = 0.85;
-    spawnDebris(canvas.width / 2, canvas.height * 0.62, 24);
-    shakeMag = Math.max(shakeMag, 14);
-    playSound(58, 0.35, 0.32);
-    spawnSparks(canvas.width / 2, canvas.height / 2, '#fb923c', 28);
+    spawnDebris(canvas.width / 2, canvas.height * 0.62, 24); shakeMag = Math.max(shakeMag, 14);
+    playSound(58, 0.35, 0.32); spawnSparks(canvas.width / 2, canvas.height / 2, '#fb923c', 28);
     pushKillfeed('💥 VARİL PATLADI!');
     for (const e of [...enemies]) { if (Math.hypot(e.x - b.x, e.y - b.y) < 3.4) { e.hp -= 120; e.hitFlash = 1; if (e.hp <= 0) onEnemyKilled(e, false, 'Varil'); } }
     for (const other of [...barrels]) { if (Math.hypot(other.x - b.x, other.y - b.y) < 3.6) detonateBarrel(other); }
@@ -713,10 +657,8 @@
 
   function onEnemyKilled(e, hs, tag = 'Bot') {
     deadBodies.push({ x: e.x, y: e.y, zombie: e.zombie, fall: 0, dir: Math.random() < 0.5 ? -1 : 1 });
-    heatPoints.push({ x: e.x, y: e.y });
-    pickups.push({ x: e.x, y: e.y, type: Math.random() < 0.5 ? 'ammo' : 'hp', life: 900 });
-    enemies = enemies.filter(x => x !== e);
-    blueScore++; streak++; bestStreak = Math.max(bestStreak, streak); profile.kills++; if (hs) profile.headshots++;
+    heatPoints.push({ x: e.x, y: e.y }); pickups.push({ x: e.x, y: e.y, type: Math.random() < 0.5 ? 'ammo' : 'hp', life: 900 });
+    enemies = enemies.filter(x => x !== e); blueScore++; streak++; bestStreak = Math.max(bestStreak, streak); profile.kills++; if (hs) profile.headshots++;
     profile.weaponKills[curKey] = (profile.weaponKills[curKey] || 0) + 1;
     const reward = streak >= 3 ? 650 : 350; money += reward; profile.totalEarned += reward;
     lastKillRecord = { label: (hs ? 'HS ' : '') + tag + ' (+$' + reward + ')', weapon: WEAPONS[curKey].name, dist: Math.hypot(e.x - px, e.y - py).toFixed(1) + 'm' };
@@ -725,16 +667,13 @@
     timeScale = 0.35; slowMoTimer = 28; document.getElementById('slowMoBadge').style.display = 'block';
     pushKillfeed((hs ? 'HS ' : '') + 'SEN -> ' + tag + ' (+$' + reward + ')');
     if (mode === 'gungame') { ggIndex = (ggIndex + 1) % GG_ORDER.length; equipWeapon(GG_ORDER[ggIndex]); }
-    saveProfile();
-    if (enemies.length === 0) { wave++; profile.mvp++; money += 1200; saveProfile(); openSummary(); }
+    saveProfile(); if (enemies.length === 0) { wave++; profile.mvp++; money += 1200; saveProfile(); openSummary(); }
   }
   window.replayLastKill = () => { if (!lastKillRecord) return; timeScale = 0.45; slowMoTimer = 36; toast('Tekrar oynatılıyor: ' + lastKillRecord.label); };
-
   function renderHeatmap() { hmCtx.clearRect(0, 0, hmCanvas.width, hmCanvas.height); hmCtx.fillStyle = '#0f172a'; hmCtx.fillRect(0, 0, hmCanvas.width, hmCanvas.height); for (const p of heatPoints) { const grd = hmCtx.createRadialGradient(p.x * 15, p.y * 8.75, 1, p.x * 15, p.y * 8.75, 16); grd.addColorStop(0, 'rgba(239,68,68,0.85)'); grd.addColorStop(1, 'rgba(239,68,68,0)'); hmCtx.fillStyle = grd; hmCtx.beginPath(); hmCtx.arc(p.x * 15, p.y * 8.75, 16, 0, Math.PI * 2); hmCtx.fill(); } }
 
   function updateHUD() {
-    document.getElementById('hpText').textContent = Math.max(0, Math.round(hp));
-    document.getElementById('hpFill').style.width = Math.max(0, Math.min(100, hp)) + '%';
+    document.getElementById('hpText').textContent = Math.max(0, Math.round(hp)); document.getElementById('hpFill').style.width = Math.max(0, Math.min(100, hp)) + '%';
     const a = ammo[curKey]; document.getElementById('ammoText').textContent = curKey === 'knife' ? '∞' : (a.mag + '/' + a.res);
     document.getElementById('statTrakText').textContent = 'ST:' + (profile.weaponKills[curKey] || 0);
     document.getElementById('scoreText').textContent = mode.toUpperCase() + ' | MAVİ ' + blueScore + ' - KIRMIZI ' + redScore + ' | $' + money;
@@ -747,9 +686,7 @@
     document.getElementById('stStreak').textContent = bestStreak; document.getElementById('stMVP').textContent = mode === 'zombie' ? 'D' + wave : profile.mvp;
     syncMenuPreview();
   }
-
   function clearBurstTimers() { burstTimers.forEach(id => clearTimeout(id)); burstTimers = []; }
-
   window.setMode = (m, el) => { mode = m; document.querySelectorAll('#modePills .pill').forEach(b=>b.classList.remove('active')); el.classList.add('active'); };
   window.selectMap = (m, el) => { currentMap = m; document.querySelectorAll('#mapPills .pill').forEach(b=>b.classList.remove('active')); el.classList.add('active'); syncMenuPreview(); };
   window.setWeather = (w, el) => { weather = w; document.querySelectorAll('#weatherPills .pill:nth-child(-n+3)').forEach(b=>b.classList.remove('active')); el.classList.add('active'); };
@@ -772,8 +709,7 @@
     clearBurstTimers(); joyX = 0; joyY = 0; joyId = null; lookId = null; joyKnob.style.transform = 'translate(0,0)';
     hp = 100; px = 8.0; py = 2.0; pa = Math.PI / 2; bombPlanted = false; bombTimer = 0; wave = 1; streak = 0; uavTimer = 0; uavCooldown = 0; smokeActive = 0;
     grenades = []; soundWaves = []; sparks = []; casings = []; muzzleSmokes = []; dustPuffs = []; debris = []; fractures = []; tracers = []; decals = []; shockwaves = []; floatingTexts = [];
-    roundStats = { dmg: 0, maxDist: 0, hs: 0, loot: 0 };
-    if (mode === 'gungame') { ggIndex = 0; equipWeapon(GG_ORDER[0]); }
+    roundStats = { dmg: 0, maxDist: 0, hs: 0, loot: 0 }; if (mode === 'gungame') { ggIndex = 0; equipWeapon(GG_ORDER[0]); }
     spawnEnemies(); applyHudLayout(); renderSkinList();
     document.getElementById('lobbySidebar').classList.add('collapsed'); document.body.classList.add('in-game'); document.getElementById('hud').classList.add('active');
     running = true; updateHUD(); toast('Operasyon başladı!');
@@ -797,7 +733,7 @@
   window.trialSkin = () => { const pool = ['desert', 'crimson', 'gold', 'neon']; trialSkinKey = pool[Math.floor(Math.random() * pool.length)]; syncMenuPreview(); toast('Deneme: ' + SKINS[trialSkinKey].name); };
   window.spinWheel = () => { const today = new Date().toISOString().slice(0, 10); if (profile.lastSpin === today) return toast('Bugün çarkı çevirdin'); profile.lastSpin = today; money += 1000; saveProfile(); updateHUD(); toast('+$1000!'); };
   function renderSkinList() { const wrap = document.getElementById('skinList'); wrap.innerHTML = ''; for (const k of profile.unlockedSkins) { const b = document.createElement('button'); b.type = 'button'; b.className = 'skin-chip' + (profile.activeSkin === k ? ' equipped' : ''); b.textContent = SKINS[k].name; b.onclick = () => { profile.activeSkin = k; trialSkinKey = null; saveProfile(); renderSkinList(); syncMenuPreview(); }; wrap.appendChild(b); } }
-  window.exportBackup = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ profile })])); a.download = 'col-v16-yedek.json'; a.click(); };
+  window.exportBackup = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ profile })])); a.download = 'col-v17-yedek.json'; a.click(); };
   window.importBackup = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { Object.assign(profile, JSON.parse(r.result).profile || {}); saveProfile(); updateHUD(); } catch (err) {} }; r.readAsText(f); };
   window.copyHudCode = () => { navigator.clipboard?.writeText(localStorage.getItem(HUD_KEY) || '{}'); toast('HUD kodu kopyalandı'); };
   window.toggleGyro = () => { gyroOn = !gyroOn; document.getElementById('gyroBtn').classList.toggle('active', gyroOn); };
@@ -825,35 +761,16 @@
     barrelHeat = Math.min(1, barrelHeat + 0.18);
     if (!ecoOn && !suppressed) muzzleSmokes.push({ x: W * (adsOn ? 0.5 : 0.62), y: H * 0.62, r: 8, life: 1 });
     playSound(w.pitch); if (!suppressed) soundWaves.push({ x: px, y: py, r: 1 });
-
-    const startX = W * (adsOn ? 0.5 : 0.62), startY = H * 0.72;
-    const endX = W / 2 + (Math.random() - 0.5) * 14, endY = H / 2 + (Math.random() - 0.5) * 14;
-    if (!w.melee) {
-      tracers.push({ x1: startX, y1: startY, x2: endX, y2: endY, life: 1, color: curKey === 'awp' ? '#38bdf8' : '#fde047' });
-      decals.push({ x: endX, y: endY, r: 2.5 + Math.random() * 2.5, life: 1 });
-      if (decals.length > 26) decals.shift();
-      spawnDust(endX, endY, 4);
-      spawnVoronoiFracture(endX, endY, 4, MAPS[currentMap].wallA);
-    }
+    const startX = W * (adsOn ? 0.5 : 0.62), startY = H * 0.72, endX = W / 2 + (Math.random() - 0.5) * 14, endY = H / 2 + (Math.random() - 0.5) * 14;
+    if (!w.melee) { tracers.push({ x1: startX, y1: startY, x2: endX, y2: endY, life: 1, color: curKey === 'awp' ? '#38bdf8' : '#fde047' }); decals.push({ x: endX, y: endY, r: 2.5 + Math.random() * 2.5, life: 1 }); if (decals.length > 26) decals.shift(); spawnDust(endX, endY, 4); spawnVoronoiFracture(endX, endY, 4, MAPS[currentMap].wallA); }
     spawnSparks(endX, endY, currentMap === 'arena' ? '#38bdf8' : '#fde047', 6);
     if (chStyle === 'dyn') { const ch = document.getElementById('crosshair'); ch.classList.add('expand'); setTimeout(() => ch.classList.remove('expand'), 90); }
     const effDmg = w.dmg * (suppressed ? 0.88 : 1);
-
-    for (const b of [...barrels]) {
-      const dx = b.x - px, dy = b.y - py, dist = Math.hypot(dx, dy);
-      let ang = Math.atan2(dy, dx) - pa; while (ang > Math.PI) ang -= Math.PI * 2; while (ang < -Math.PI) ang += Math.PI * 2;
-      if (Math.abs(ang) < 0.16 && dist < 14 && hasLineOfSight(px, py, b.x, b.y)) { b.hp -= effDmg; if (b.hp <= 0) detonateBarrel(b); }
-    }
-
+    for (const b of [...barrels]) { const dx = b.x - px, dy = b.y - py, dist = Math.hypot(dx, dy); let ang = Math.atan2(dy, dx) - pa; while (ang > Math.PI) ang -= Math.PI * 2; while (ang < -Math.PI) ang += Math.PI * 2; if (Math.abs(ang) < 0.16 && dist < 14 && hasLineOfSight(px, py, b.x, b.y)) { b.hp -= effDmg; if (b.hp <= 0) detonateBarrel(b); } }
     let best = null, bestDist = w.melee ? 2.2 : 999;
-    for (const e of enemies) {
-      const dx = e.x - px, dy = e.y - py, dist = Math.hypot(dx, dy);
-      let ang = Math.atan2(dy, dx) - pa; while (ang > Math.PI) ang -= Math.PI * 2; while (ang < -Math.PI) ang += Math.PI * 2;
-      if (Math.abs(ang) < (w.melee ? 0.55 : 0.15) && dist < bestDist && hasLineOfSight(px, py, e.x, e.y)) { best = e; bestDist = dist; }
-    }
+    for (const e of enemies) { const dx = e.x - px, dy = e.y - py, dist = Math.hypot(dx, dy); let ang = Math.atan2(dy, dx) - pa; while (ang > Math.PI) ang -= Math.PI * 2; while (ang < -Math.PI) ang += Math.PI * 2; if (Math.abs(ang) < (w.melee ? 0.55 : 0.15) && dist < bestDist && hasLineOfSight(px, py, e.x, e.y)) { best = e; bestDist = dist; } }
     if (best) {
-      const hs = !w.melee && Math.random() < (adsOn ? 0.45 : 0.22);
-      const dmg = hs ? effDmg * 1.9 : (w.melee ? 100 : effDmg);
+      const hs = !w.melee && Math.random() < (adsOn ? 0.45 : 0.22), dmg = hs ? effDmg * 1.9 : (w.melee ? 100 : effDmg);
       best.hp -= dmg; best.hitFlash = 1; best.kbX = Math.cos(pa) * 0.18; best.kbY = Math.sin(pa) * 0.18;
       dmgLog.push({ t: performance.now(), v: dmg }); roundStats.dmg += dmg; if (bestDist > roundStats.maxDist) roundStats.maxDist = bestDist; if (hs) roundStats.hs++;
       addFloatingText(W / 2 + (Math.random() - 0.5) * 32, H / 2 - 36, (hs ? 'HS -' : '-') + Math.round(dmg), hs ? '#facc15' : '#f87171');
@@ -863,18 +780,10 @@
     }
     updateHUD();
   }
-
-  function shoot() {
-    const now = performance.now(), w = WEAPONS[curKey];
-    if (now - lastShot < (fireMode === 'burst' ? w.rate * 2.1 : w.rate)) return;
-    lastShot = now;
-    if (fireMode === 'burst' && (curKey === 'm4a1' || curKey === 'm9')) { fireSingleBullet(); burstTimers.push(setTimeout(fireSingleBullet, 70), setTimeout(fireSingleBullet, 140)); }
-    else fireSingleBullet();
-  }
+  function shoot() { const now = performance.now(), w = WEAPONS[curKey]; if (now - lastShot < (fireMode === 'burst' ? w.rate * 2.1 : w.rate)) return; lastShot = now; if (fireMode === 'burst' && (curKey === 'm4a1' || curKey === 'm9')) { fireSingleBullet(); burstTimers.push(setTimeout(fireSingleBullet, 70), setTimeout(fireSingleBullet, 140)); } else fireSingleBullet(); }
 
   window.addEventListener('keydown', e => { keysDown.add(e.key.toLowerCase()); if (!running) return; if (e.key === 'b' || e.key === 'B') cycleFireMode(); if (e.key === 'r' || e.key === 'R') doReload(); if (e.key === ' ') { e.preventDefault(); doJump(); } if (e.key === 'Control') doSlideOrCrouch(); if (e.key === '1') equipWeapon('m4a1'); if (e.key === '2') equipWeapon('m9'); if (e.key === '3') equipWeapon('awp'); if (e.key === '4') equipWeapon('knife'); });
   window.addEventListener('keyup', e => keysDown.delete(e.key.toLowerCase()));
-
   const joyZone = document.getElementById('joyZone'), joyKnob = document.getElementById('joyKnob');
   joyZone.addEventListener('touchstart', e => { if (!editHudOn) { joyId = e.changedTouches[0].identifier; e.preventDefault(); } }, { passive: false });
   joyZone.addEventListener('touchmove', e => { if (editHudOn) return; for (const t of e.changedTouches) if (t.identifier === joyId) { const r = joyZone.getBoundingClientRect(); let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2); const m = 38, d = Math.hypot(dx, dy); if (d > m) { dx = dx / d * m; dy = dy / d * m; } joyX = dx / m; joyY = dy / m; joyKnob.style.transform = `translate(${dx}px,${dy}px)`; } e.preventDefault(); }, { passive: false });
@@ -909,14 +818,11 @@
     profilePts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x * scaleX, p.y * scaleY) : ctx.lineTo(p.x * scaleX, p.y * scaleY));
     ctx.closePath(); ctx.fill(); ctx.restore();
   }
-
   function drawDetailedWeapon(W, H, w, skinColor) {
     const bobX = Math.sin(bobPhase) * 7, bobY = Math.abs(Math.cos(bobPhase)) * 6, reloadDrop = Math.sin(reloadAnim * Math.PI) * 86;
-    const baseX = (tpsOn ? W * 0.42 : (adsOn ? W * 0.54 : W * 0.75)) + bobX;
-    const baseY = (adsOn ? H * 0.88 : H * 0.96) + recoil * 0.8 + bobY + reloadDrop;
+    const baseX = (tpsOn ? W * 0.42 : (adsOn ? W * 0.54 : W * 0.75)) + bobX, baseY = (adsOn ? H * 0.88 : H * 0.96) + recoil * 0.8 + bobY + reloadDrop;
     const scale = Math.max(0.8, Math.min(1.3, H / 560)), bodyCol = skinColor || w.color;
     let muzzleX = -260;
-
     ctx.save(); ctx.translate(baseX, baseY); ctx.rotate(adsOn ? -0.06 : -0.34); ctx.scale(scale, scale);
     if (curKey === 'knife') {
       const swing = Math.sin(slashAnim * Math.PI); ctx.rotate(-0.2 + swing * 1.15);
@@ -926,21 +832,17 @@
     }
     ctx.fillStyle = bodyCol; ctx.beginPath(); ctx.roundRect(-175, -116, 178, 36, 7); ctx.fill();
     applyWeaponPBR(ctx, -175, -116, 178, 36);
-    // Lathe namlu ucu (muzzle brake) & dürbün gövdesi
     drawLatheProfile(ctx, SCOPE_LATHE, -124, -132, 86, 18, '#0f172a');
     drawLatheProfile(ctx, BULLET_LATHE, -296, -101, 42, 16, '#475569');
     if (suppressed) { ctx.fillStyle = '#020617'; ctx.fillRect(-318, -110, 66, 19); muzzleX = -324; } else muzzleX = -260;
     drawGlovedHands(ctx, skinColor, false);
-
     if (muzzleGlow > 0.05) {
-      const r = (suppressed ? 14 : 30) * muzzleGlow;
-      const bloom = ctx.createRadialGradient(muzzleX, -100, 1, muzzleX, -100, r * 2.1);
+      const r = (suppressed ? 14 : 30) * muzzleGlow, bloom = ctx.createRadialGradient(muzzleX, -100, 1, muzzleX, -100, r * 2.1);
       bloom.addColorStop(0, `rgba(255,251,235,${muzzleGlow})`); bloom.addColorStop(0.45, `rgba(251,191,36,${muzzleGlow * 0.55})`); bloom.addColorStop(1, 'rgba(251,191,36,0)');
       ctx.fillStyle = bloom; ctx.beginPath(); ctx.arc(muzzleX, -100, r * 2.1, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
-
   function drawEnemyCharacter(e, sx, groundY, eh, isSmoke) {
     const ew = eh * 0.44, legSwing = Math.sin(e.walkPhase) * (ew * 0.22), flash = e.hitFlash > 0.05;
     ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.beginPath(); ctx.ellipse(sx, groundY + 4, ew * 0.62, Math.max(4, eh * 0.06), 0, 0, Math.PI * 2); ctx.fill();
@@ -956,21 +858,12 @@
     ctx.fillStyle = 'rgba(2,6,23,0.75)'; ctx.fillRect(sx - barW / 2, barY, barW, 5);
     ctx.fillStyle = e.zombie ? '#4ade80' : '#ef4444'; ctx.fillRect(sx - barW / 2, barY, barW * Math.max(0, e.hp / (e.maxHp || 100)), 5);
   }
-
-  function drawSkyboxSilhouette(W, halfH, sunX) {
-    const cfg = MAPS[currentMap];
-    ctx.save();
-    // Heightmap & Perlin/Simplex Noise Terrain ufuk profili
+  function drawSkyboxSilhouette(W, halfH) {
+    const cfg = MAPS[currentMap]; ctx.save();
     ctx.fillStyle = weather === 'night' ? '#0f172a' : (currentMap === 'forest' ? 'rgba(20,50,25,0.65)' : 'rgba(180,120,60,0.58)');
-    ctx.beginPath(); ctx.moveTo(-20, halfH);
-    const cols = cfg.terrain.length;
-    for (let i = 0; i <= cols; i++) {
-      const x = ((i / cols) * (W + 180) + cloudOffset * 0.25) % (W + 180) - 90;
-      const h = cfg.terrain[i % cols] * (currentMap === 'arena' ? 16 : 52);
-      ctx.lineTo(x, halfH - h);
-    }
-    ctx.lineTo(W + 20, halfH); ctx.closePath(); ctx.fill();
-    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(-20, halfH); const cols = cfg.terrain.length;
+    for (let i = 0; i <= cols; i++) { const x = ((i / cols) * (W + 180) + cloudOffset * 0.25) % (W + 180) - 90; const h = cfg.terrain[i % cols] * (currentMap === 'arena' ? 16 : 52); ctx.lineTo(x, halfH - h); }
+    ctx.lineTo(W + 20, halfH); ctx.closePath(); ctx.fill(); ctx.restore();
   }
 
   function renderFrame() {
@@ -979,7 +872,6 @@
     const halfH = H / 2 + jumpOff * 6 - (crouched ? 28 : 0) + shakeY, w = WEAPONS[curKey];
 
     ctx.save(); ctx.translate(W / 2 + shakeX, H / 2); ctx.rotate(strafeTilt); ctx.translate(-W / 2, -H / 2);
-
     const sg = ctx.createLinearGradient(0, 0, 0, halfH);
     sg.addColorStop(0, weather === 'night' ? '#020617' : (weather === 'storm' ? '#92400e' : cfg.skyTop));
     sg.addColorStop(1, weather === 'night' ? '#1e293b' : (weather === 'storm' ? '#fde68a' : cfg.skyBot));
@@ -988,14 +880,18 @@
     const sunX = W * (0.25 + ((Math.sin(performance.now() * 0.00012) + 1) * 0.25)), sunY = Math.max(36, halfH * 0.34);
     ctx.fillStyle = weather === 'night' ? 'rgba(226,232,240,0.88)' : 'rgba(254,240,138,0.92)';
     ctx.beginPath(); ctx.arc(sunX, sunY, weather === 'night' ? 18 : 26, 0, Math.PI * 2); ctx.fill();
-
-    drawSkyboxSilhouette(W, halfH, sunX);
+    drawSkyboxSilhouette(W, halfH);
 
     const fg = ctx.createLinearGradient(0, halfH, 0, H);
     fg.addColorStop(0, weather === 'night' ? '#1e293b' : cfg.floorTop); fg.addColorStop(1, cfg.floorBot);
     ctx.fillStyle = fg; ctx.fillRect(-60, Math.max(0, halfH), W + 120, H - halfH + 80);
 
-    // Instanced Mesh Scattering (tek Path2D çağrısı)
+    // Wetness / Puddle Mask + UV Scroll / Flowmap zeminde
+    ctx.save(); ctx.globalAlpha = weather === 'storm' ? 0.55 : 0.28;
+    const scrollX = (flowOffset * 18) % 128;
+    ctx.drawImage(texSet.wetness, scrollX - 128, halfH, W + 256, Math.max(1, H - halfH));
+    ctx.restore();
+
     ctx.save(); ctx.translate(W * 0.5 - ((pa * 120) % 120), halfH); ctx.scale(W * 0.45, Math.max(1, (H - halfH) * 0.9));
     ctx.fillStyle = currentMap === 'forest' ? 'rgba(22,101,52,0.35)' : 'rgba(120,53,15,0.25)';
     ctx.fill(cfg.scatter); ctx.restore();
@@ -1009,15 +905,18 @@
       const corr = d * Math.cos(ra - pa); zBuf[i] = corr;
       const wallH = Math.min(H * 1.4, (H * 0.92) / Math.max(0.2, corr));
       const tex = hit === 2 ? texSet.crate : texSet.wall;
-      const texU = sideNS ? (hitY % 1) : (hitX % 1);
-      const texX = Math.floor(((texU < 0 ? texU + 1 : texU)) * 64);
-      const shade = sideNS ? 0.72 : 1.0, topY = halfH - wallH / 2;
+      const rawU = sideNS ? (hitY % 1) : (hitX % 1);
+      const baseU = rawU < 0 ? rawU + 1 : rawU;
+      const pomU = samplePomUv(baseU, corr, ra - pa, 0.55);
+      const tri = sampleTriplanar(texSet, sideNS, hitX, hitY, corr);
+      const texX = Math.floor(((pomU + flowOffset * 0.04) % 1) * 64);
+      const shade = (sideNS ? 0.72 : 1.0) * (0.75 + tri.wx * 0.35);
+      const topY = halfH - wallH / 2;
       ctx.globalAlpha = Math.max(0.24, (1 - corr / (weather === 'storm' ? 9 : 19)) * shade);
       ctx.drawImage(tex, Math.max(0, Math.min(62, texX)), 0, 2, 128, i * colW, topY, colW + 1, wallH);
     }
     ctx.globalAlpha = 1;
 
-    // Voronoi Fracture parçaları
     for (let i = fractures.length - 1; i >= 0; i--) {
       const f = fractures[i]; f.x += f.vx; f.y += f.vy; f.vy += 0.38; f.rot += f.vr; f.life -= 0.02;
       ctx.save(); ctx.globalAlpha = Math.max(0, f.life); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.fillStyle = f.color;
@@ -1059,7 +958,7 @@
   function loop(ts) {
     requestAnimationFrame(loop);
     if (ts - lastFrameTime < 1000 / fpsCap) return;
-    lastFrameTime = ts; cloudOffset += (windOn ? 0.55 : 0.14);
+    lastFrameTime = ts; cloudOffset += (windOn ? 0.55 : 0.14); flowOffset += (windOn || weather === 'storm' ? 0.045 : 0.014);
     if (!running) { px = 8 + Math.cos(ts * 0.0002) * 2.2; py = 5 + Math.sin(ts * 0.0002) * 1.4; pa = Math.PI / 2 + Math.sin(ts * 0.0003) * 0.45; renderFrame(); return; }
     muzzleGlow *= 0.72; barrelHeat = Math.max(0, barrelHeat - 0.008); pumpAnim = Math.max(0, pumpAnim - 0.08); slashAnim = Math.max(0, slashAnim - 0.12); reloadAnim = Math.max(0, reloadAnim - 0.045); shakeMag *= 0.78; damageGlow *= 0.90;
     if (uavTimer > 0) uavTimer--; if (uavCooldown > 0) uavCooldown--;
