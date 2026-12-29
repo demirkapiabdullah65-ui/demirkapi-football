@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#090d16">
 <link rel="manifest" id="pwaManifest">
-<title>Çöl Operasyonu 3D - Modern Menü v7</title>
+<title>Çöl Operasyonu 3D - Modern Menü v8</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
@@ -229,9 +229,9 @@
 <div id="menuOverlay">
   <canvas id="menuBgCanvas"></canvas>
   <div class="menu-left">
-    <span class="menu-badge">● TAKTİKSEL FPS • V7 FULL</span>
+    <span class="menu-badge">● TAKTİKSEL FPS • V8 SİLAH MODELLERİ</span>
     <h1 class="title">ÇÖL OPERASYONU 3D</h1>
-    <p class="sub">Ayak izi, flaş bombası, UAV tarama, susturucu, StatTrak, Rush modu ve EKO profili eklendi.</p>
+    <p class="sub">Detaylı M4A1, AK-47, AWP, M870, M9 ve bıçak çizimleri, eldivenli eller ve weapon bob eklendi.</p>
 
     <div class="menu-group">
       <div class="menu-label">Oyun Modu</div>
@@ -392,12 +392,13 @@
   const hmCanvas = document.getElementById('heatmapCanvas'), hmCtx = hmCanvas.getContext('2d');
   const menuBg = document.getElementById('menuBgCanvas'), mCtx = menuBg.getContext('2d');
 
-  const SAVE_KEY = 'col_operasyonu_save_v7', HUD_KEY = 'col_operasyonu_hud_v7';
+  const SAVE_KEY = 'col_operasyonu_save_v8', HUD_KEY = 'col_operasyonu_hud_v8';
   let mode = 'capture', currentMap = 'dust2', weather = 'day';
   let lowGrav = false, windOn = false, tpsOn = false, crouched = false, slideTimer = 0, ecoOn = false, suppressed = false;
   let sensMult = 1.0, fpsCap = 60, lastFrameTime = 0, timeScale = 1.0, slowMoTimer = 0;
   let bombPlanted = false, bombTimer = 0, wave = 1, streak = 0, bestStreak = 0;
   let uavTimer = 0, uavCooldown = 0, stepDist = 0, radarPulse = 0, smokeActive = 0;
+  let bobPhase = 0, pumpAnim = 0, slashAnim = 0;
   let dmgLog = [], heatPoints = [], soundWaves = [], grenades = [], barrels = [], pickups = [], scorches = [], footprints = [];
   let sparks = [], casings = [], smokePuffs = [], ambientParticles = [], muzzleGlow = 0, barrelHeat = 0;
   let lastKillRecord = null;
@@ -620,7 +621,7 @@
   window.trialSkin = () => { const pool = ['desert', 'crimson', 'gold', 'neon']; trialSkinKey = pool[Math.floor(Math.random() * pool.length)]; syncMenuPreview(); toast('Deneme: ' + SKINS[trialSkinKey].name); };
   window.spinWheel = () => { const today = new Date().toISOString().slice(0, 10); if (profile.lastSpin === today) return toast('Bugün çarkı çevirdin'); profile.lastSpin = today; money += 1000; saveProfile(); updateHUD(); toast('+$1000!'); };
   function renderSkinList() { const wrap = document.getElementById('skinList'); wrap.innerHTML = ''; for (const k of profile.unlockedSkins) { const b = document.createElement('button'); b.type = 'button'; b.className = 'skin-chip' + (profile.activeSkin === k ? ' equipped' : ''); b.textContent = SKINS[k].name; b.onclick = () => { profile.activeSkin = k; trialSkinKey = null; saveProfile(); renderSkinList(); syncMenuPreview(); }; wrap.appendChild(b); } }
-  window.exportBackup = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ profile })])); a.download = 'col-v7-yedek.json'; a.click(); };
+  window.exportBackup = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ profile })])); a.download = 'col-v8-yedek.json'; a.click(); };
   window.importBackup = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { Object.assign(profile, JSON.parse(r.result).profile || {}); saveProfile(); updateHUD(); } catch (err) {} }; r.readAsText(f); };
   window.copyHudCode = () => { navigator.clipboard?.writeText(localStorage.getItem(HUD_KEY) || '{}'); toast('HUD kodu kopyalandı'); };
   window.toggleGyro = () => { gyroOn = !gyroOn; document.getElementById('gyroBtn').classList.toggle('active', gyroOn); };
@@ -635,6 +636,8 @@
     if (!w.melee && a.mag <= 0) return doReload();
     if (!w.melee) { a.mag--; spawnCasing(false); }
     recoil = suppressed ? 10 : 18;
+    if (curKey === 'm870') pumpAnim = 1;
+    if (curKey === 'knife') slashAnim = 1;
     muzzleGlow = suppressed ? 0.15 : 1;
     barrelHeat = Math.min(1, barrelHeat + 0.16);
     playSound(w.pitch); if (!suppressed) soundWaves.push({ x: px, y: py, r: 1 });
@@ -691,6 +694,110 @@
   fireBtn.addEventListener('mousedown', () => { if (!editHudOn) { firing = fireMode === 'auto'; shoot(); } });
   window.addEventListener('mouseup', () => firing = false);
 
+  function drawDetailedWeapon(W, H, w, skinColor) {
+    const bobX = Math.sin(bobPhase) * 6, bobY = Math.abs(Math.cos(bobPhase)) * 7;
+    const baseX = (tpsOn ? W * 0.34 : (adsOn ? W * 0.5 : W * 0.69)) + bobX;
+    const baseY = H + recoil + bobY;
+    const scale = Math.max(0.75, Math.min(1.25, H / 620));
+    const metal = '#1e293b', dark = '#0b1120', steel = '#475569';
+    const bodyCol = skinColor || w.color;
+    let muzzleY = -235;
+
+    ctx.save();
+    ctx.translate(baseX, baseY);
+    ctx.scale(scale, scale);
+
+    if (curKey === 'm4a1') {
+      ctx.rotate(adsOn ? 0 : -0.14);
+      // Sağ kol & eldiven
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-24, -70, 48, 95, 16); ctx.fill();
+      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(-22, -108, 44, 46, 12); ctx.fill();
+      // Dipçik & gövde
+      ctx.fillStyle = dark; ctx.fillRect(-18, -62, 36, 70);
+      ctx.fillStyle = bodyCol; ctx.beginPath(); ctx.roundRect(-20, -182, 40, 128, 6); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(-14, -176, 8, 114);
+      // Raylı ön el kundağı
+      ctx.fillStyle = metal; ctx.fillRect(-14, -238, 28, 60);
+      ctx.fillStyle = '#020617'; for (let y = -230; y < -184; y += 10) ctx.fillRect(-16, y, 32, 3);
+      // Holo nişangâh
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-15, -148, 30, 26);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.strokeRect(-11, -144, 22, 16);
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(0, -136, 2, 0, Math.PI * 2); ctx.fill();
+      // Namlu & susturucu
+      ctx.fillStyle = steel; ctx.fillRect(-5, -274, 10, 40);
+      if (suppressed) { ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.roundRect(-8, -322, 16, 52, 4); ctx.fill(); muzzleY = -326; }
+      else { ctx.fillStyle = '#020617'; ctx.fillRect(-7, -280, 14, 10); muzzleY = -282; }
+    } else if (curKey === 'ak47') {
+      ctx.rotate(adsOn ? 0 : -0.15);
+      // Ahşap dipçik & el kundağı
+      ctx.fillStyle = '#78350f'; ctx.fillRect(-18, -72, 36, 82);
+      ctx.fillStyle = bodyCol; ctx.beginPath(); ctx.roundRect(-19, -184, 38, 118, 5); ctx.fill();
+      ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.roundRect(-15, -236, 30, 56, 4); ctx.fill();
+      ctx.fillStyle = '#b45309'; ctx.fillRect(-10, -230, 6, 44);
+      // Kavisli muz şarjör
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(-12, -110); ctx.quadraticCurveTo(-34, -100, -40, -68); ctx.lineTo(-22, -64); ctx.quadraticCurveTo(-18, -90, 6, -98); ctx.closePath(); ctx.fill();
+      // Üst sürgü & arpacık
+      ctx.fillStyle = '#334155'; ctx.fillRect(-6, -276, 12, 44);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-4, -278, 8, 14);
+      if (suppressed) { ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.roundRect(-8, -322, 16, 50, 4); ctx.fill(); muzzleY = -326; }
+      else muzzleY = -282;
+    } else if (curKey === 'awp') {
+      ctx.rotate(adsOn ? 0 : -0.1);
+      ctx.fillStyle = '#14532d'; ctx.beginPath(); ctx.roundRect(-22, -172, 44, 180, 8); ctx.fill();
+      ctx.fillStyle = '#052e16'; ctx.fillRect(-10, -180, 20, 60);
+      // Kalın uzun namlu
+      ctx.fillStyle = metal; ctx.fillRect(-7, -308, 14, 140);
+      ctx.fillStyle = '#020617'; ctx.fillRect(-10, -322, 20, 18);
+      // Dürbün gövdesi
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-14, -198, 28, 72, 10); ctx.fill();
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, -162, 7, 0, Math.PI * 2); ctx.fill();
+      // Cıvata kolu
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(18, -110); ctx.lineTo(36, -104); ctx.stroke();
+      muzzleY = -326;
+    } else if (curKey === 'm870') {
+      ctx.rotate(adsOn ? 0 : -0.12);
+      const pOff = Math.sin(pumpAnim * Math.PI) * 24;
+      ctx.fillStyle = '#78350f'; ctx.fillRect(-18, -80, 36, 90);
+      ctx.fillStyle = metal; ctx.beginPath(); ctx.roundRect(-19, -190, 38, 114, 6); ctx.fill();
+      // Geniş namlu + alt tüp
+      ctx.fillStyle = steel; ctx.fillRect(-11, -280, 22, 96);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-8, -264, 16, 80);
+      // Pompa kolu
+      ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.roundRect(-16, -216 + pOff, 32, 42, 6); ctx.fill();
+      muzzleY = -286;
+    } else if (curKey === 'm9') {
+      ctx.rotate(adsOn ? 0 : -0.08);
+      const slideBack = recoil * 1.4;
+      // Eldivenli el
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-24, -76, 48, 86, 16); ctx.fill();
+      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(-18, -118, 36, 52, 10); ctx.fill();
+      // Gövde & sürgü
+      ctx.fillStyle = dark; ctx.beginPath(); ctx.roundRect(-14, -150, 28, 86, 4); ctx.fill();
+      ctx.fillStyle = skinColor || '#475569'; ctx.beginPath(); ctx.roundRect(-13, -184 + slideBack, 26, 78, 3); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(-8, -176 + slideBack, 5, 62);
+      if (suppressed) { ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.roundRect(-7, -234 + slideBack, 14, 52, 4); ctx.fill(); muzzleY = -238; }
+      else muzzleY = -188;
+    } else {
+      // Taktiksel bıçak
+      const swing = Math.sin(slashAnim * Math.PI);
+      ctx.rotate(-0.45 + swing * 1.25);
+      ctx.translate(-swing * 40, -swing * 20);
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-14, -78, 28, 72, 6); ctx.fill();
+      ctx.fillStyle = '#334155'; ctx.fillRect(-20, -84, 40, 10);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath(); ctx.moveTo(-10, -84); ctx.lineTo(-10, -186); ctx.lineTo(0, -220); ctx.lineTo(12, -168); ctx.lineTo(12, -84); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.moveTo(0, -84); ctx.lineTo(0, -220); ctx.lineTo(12, -168); ctx.lineTo(12, -84); ctx.closePath(); ctx.fill();
+    }
+
+    if (muzzleGlow > 0.05 && curKey !== 'knife') {
+      ctx.fillStyle = `rgba(253,224,71,${muzzleGlow})`;
+      ctx.beginPath(); ctx.arc(0, muzzleY, (suppressed ? 12 : 28) * muzzleGlow, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(255,255,255,${muzzleGlow * 0.85})`;
+      ctx.beginPath(); ctx.arc(0, muzzleY, (suppressed ? 6 : 12) * muzzleGlow, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function renderFrame() {
     const W = canvas.width, H = canvas.height, cfg = MAPS[currentMap], texSet = TEXTURES[currentMap];
     const halfH = H / 2 + jumpOff * 6 - (crouched ? 28 : 0), w = WEAPONS[curKey];
@@ -708,7 +815,6 @@
     fg.addColorStop(0, weather === 'night' ? '#1e293b' : cfg.floorTop); fg.addColorStop(1, '#090d16');
     ctx.fillStyle = fg; ctx.fillRect(0, Math.max(0, halfH), W, H - halfH);
 
-    // Düşük açılı zemin parlaması
     if (currentMap === 'dust2' || currentMap === 'arena') {
       const refl = ctx.createLinearGradient(0, halfH, 0, halfH + 80);
       refl.addColorStop(0, currentMap === 'arena' ? 'rgba(56,189,248,0.22)' : 'rgba(253,230,138,0.18)');
@@ -762,7 +868,6 @@
       ctx.fillStyle = '#ef4444'; ctx.fillRect(sx - ew * 0.5, ey - 8, ew * Math.max(0, e.hp / 100), 4);
     }
 
-    // Sis perdesi
     if (smokeActive > 0) {
       smokeActive--;
       ctx.fillStyle = `rgba(203,213,225,${Math.min(0.45, smokeActive / 220)})`;
@@ -795,12 +900,7 @@
 
     if (!(adsOn && curKey === 'awp')) {
       const skinColor = (SKINS[trialSkinKey || profile.activeSkin] && SKINS[trialSkinKey || profile.activeSkin].color) || w.color;
-      const rx = tpsOn ? W * 0.32 : (adsOn ? W * 0.5 : W * 0.68);
-      ctx.save(); ctx.translate(rx, H + recoil);
-      ctx.fillStyle = skinColor; ctx.fillRect(-26, -155, 52, 165); ctx.fillStyle = '#0f172a'; ctx.fillRect(-10, -210, 20, 60);
-      if (suppressed) { ctx.fillStyle = '#020617'; ctx.fillRect(-8, -242, 16, 34); }
-      if (muzzleGlow > 0.05) { ctx.fillStyle = `rgba(253,224,71,${muzzleGlow})`; ctx.beginPath(); ctx.arc(0, suppressed ? -250 : -222, 26 * muzzleGlow, 0, Math.PI * 2); ctx.fill(); }
-      ctx.restore();
+      drawDetailedWeapon(W, H, w, skinColor);
     }
 
     const objArrow = document.getElementById('objArrow');
@@ -830,6 +930,8 @@
     lastFrameTime = ts;
     if (!running) return renderMenuBg();
     muzzleGlow *= 0.72; barrelHeat = Math.max(0, barrelHeat - 0.008);
+    pumpAnim = Math.max(0, pumpAnim - 0.08);
+    slashAnim = Math.max(0, slashAnim - 0.12);
     if (uavTimer > 0) uavTimer--; if (uavCooldown > 0) uavCooldown--;
     if (slowMoTimer > 0) { slowMoTimer--; if (slowMoTimer === 0) { timeScale = 1; document.getElementById('slowMoBadge').style.display = 'none'; } }
     const speed = WEAPONS[curKey].speed * (crouched ? 0.6 : 1) * (slideTimer > 0 ? 1.8 : 1) * timeScale;
@@ -838,6 +940,7 @@
     const ny = py + (Math.sin(pa) * (-joyY) + Math.cos(pa) * joyX) * speed;
     const moved = Math.hypot(nx - px, ny - py);
     if (!isWall(nx, py)) px = nx; if (!isWall(px, ny)) py = ny;
+    if (moved > 0.004) bobPhase += moved * 5.2;
     stepDist += moved;
     if (stepDist > 0.75) {
       stepDist = 0; footprints.push({ x: px, y: py, life: 1 });
