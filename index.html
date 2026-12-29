@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#090d16">
 <link rel="manifest" id="pwaManifest">
-<title>Çöl Operasyonu 3D - Modern Menü v8</title>
+<title>Çöl Operasyonu 3D - Modern Menü v9</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
@@ -45,7 +45,7 @@
     display: inline-flex; align-items: center; gap: 6px; width: fit-content;
     font-size: 10px; font-weight: 800; letter-spacing: 1.4px;
     color: #fbbf24; background: rgba(245,158,11,0.14);
-    border: 1px solid rgba(245,158,11,0.35); border-radius: 999px; padding: 4px 10px;
+    border: 1px solid rgba(255,255,255,0.35); border-radius: 999px; padding: 4px 10px;
   }
   .title {
     font-size: clamp(26px, 4.4vw, 46px); font-weight: 900; margin: 0; line-height: 1.02;
@@ -229,9 +229,9 @@
 <div id="menuOverlay">
   <canvas id="menuBgCanvas"></canvas>
   <div class="menu-left">
-    <span class="menu-badge">● TAKTİKSEL FPS • V8 SİLAH MODELLERİ</span>
+    <span class="menu-badge">● TAKTİKSEL FPS • V9 KARAKTERLER</span>
     <h1 class="title">ÇÖL OPERASYONU 3D</h1>
-    <p class="sub">Detaylı M4A1, AK-47, AWP, M870, M9 ve bıçak çizimleri, eldivenli eller ve weapon bob eklendi.</p>
+    <p class="sub">Kasklı/vizörlü taktiksel askerler, zombi modelleri, yürüme animasyonu ve yer gölgeleri eklendi.</p>
 
     <div class="menu-group">
       <div class="menu-label">Oyun Modu</div>
@@ -392,7 +392,7 @@
   const hmCanvas = document.getElementById('heatmapCanvas'), hmCtx = hmCanvas.getContext('2d');
   const menuBg = document.getElementById('menuBgCanvas'), mCtx = menuBg.getContext('2d');
 
-  const SAVE_KEY = 'col_operasyonu_save_v8', HUD_KEY = 'col_operasyonu_hud_v8';
+  const SAVE_KEY = 'col_operasyonu_save_v9', HUD_KEY = 'col_operasyonu_hud_v9';
   let mode = 'capture', currentMap = 'dust2', weather = 'day';
   let lowGrav = false, windOn = false, tpsOn = false, crouched = false, slideTimer = 0, ecoOn = false, suppressed = false;
   let sensMult = 1.0, fpsCap = 60, lastFrameTime = 0, timeScale = 1.0, slowMoTimer = 0;
@@ -491,7 +491,10 @@
   function spawnEnemies() {
     const count = mode === 'rush' ? 1 : (mode === 'zombie' ? Math.min(10, 5 + wave) : 5);
     enemies = []; pickups = []; scorches = []; footprints = [];
-    for (let i = 0; i < count; i++) enemies.push({ x: 3 + (i % 5) * 2.4, y: 11.5 + (i % 2) * 1.6, hp: mode === 'rush' ? 140 : (mode === 'zombie' ? 75 + wave * 20 : 100), dir: i % 2 === 0 ? 1 : -1, nextShot: performance.now() + 1200 + i * 220, zombie: mode === 'zombie' });
+    for (let i = 0; i < count; i++) {
+      const maxHp = mode === 'rush' ? 140 : (mode === 'zombie' ? 75 + wave * 20 : 100);
+      enemies.push({ x: 3 + (i % 5) * 2.4, y: 11.5 + (i % 2) * 1.6, hp: maxHp, maxHp, dir: i % 2 === 0 ? 1 : -1, nextShot: performance.now() + 1200 + i * 220, zombie: mode === 'zombie', hitFlash: 0, walkPhase: i * 1.3 });
+    }
     barrels = mode === 'rush' ? [{ x: 6.2, y: 9.5, hp: 35 }, { x: 9.8, y: 9.5, hp: 35 }, { x: 8.0, y: 8.0, hp: 35 }, { x: 8.0, y: 11.2, hp: 35 }] : [{ x: 6.2, y: 9.5, hp: 40 }, { x: 9.8, y: 9.5, hp: 40 }, { x: 8.0, y: 11.2, hp: 40 }];
   }
 
@@ -541,7 +544,7 @@
     spawnSparks(canvas.width / 2, canvas.height / 2, '#fb923c', 26);
     pushKillfeed('💥 VARİL PATLADI!');
     for (const e of [...enemies]) {
-      if (Math.hypot(e.x - b.x, e.y - b.y) < 3.4) { e.hp -= 120; if (e.hp <= 0) onEnemyKilled(e, false, 'Varil'); }
+      if (Math.hypot(e.x - b.x, e.y - b.y) < 3.4) { e.hp -= 120; e.hitFlash = 1; if (e.hp <= 0) onEnemyKilled(e, false, 'Varil'); }
     }
     for (const other of [...barrels]) {
       if (Math.hypot(other.x - b.x, other.y - b.y) < 3.6) detonateBarrel(other);
@@ -621,7 +624,7 @@
   window.trialSkin = () => { const pool = ['desert', 'crimson', 'gold', 'neon']; trialSkinKey = pool[Math.floor(Math.random() * pool.length)]; syncMenuPreview(); toast('Deneme: ' + SKINS[trialSkinKey].name); };
   window.spinWheel = () => { const today = new Date().toISOString().slice(0, 10); if (profile.lastSpin === today) return toast('Bugün çarkı çevirdin'); profile.lastSpin = today; money += 1000; saveProfile(); updateHUD(); toast('+$1000!'); };
   function renderSkinList() { const wrap = document.getElementById('skinList'); wrap.innerHTML = ''; for (const k of profile.unlockedSkins) { const b = document.createElement('button'); b.type = 'button'; b.className = 'skin-chip' + (profile.activeSkin === k ? ' equipped' : ''); b.textContent = SKINS[k].name; b.onclick = () => { profile.activeSkin = k; trialSkinKey = null; saveProfile(); renderSkinList(); syncMenuPreview(); }; wrap.appendChild(b); } }
-  window.exportBackup = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ profile })])); a.download = 'col-v8-yedek.json'; a.click(); };
+  window.exportBackup = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ profile })])); a.download = 'col-v9-yedek.json'; a.click(); };
   window.importBackup = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { Object.assign(profile, JSON.parse(r.result).profile || {}); saveProfile(); updateHUD(); } catch (err) {} }; r.readAsText(f); };
   window.copyHudCode = () => { navigator.clipboard?.writeText(localStorage.getItem(HUD_KEY) || '{}'); toast('HUD kodu kopyalandı'); };
   window.toggleGyro = () => { gyroOn = !gyroOn; document.getElementById('gyroBtn').classList.toggle('active', gyroOn); };
@@ -660,7 +663,7 @@
     if (best) {
       const hs = !w.melee && Math.random() < (adsOn ? 0.45 : 0.22);
       const dmg = hs ? effDmg * 1.9 : (w.melee ? 100 : effDmg);
-      best.hp -= dmg; dmgLog.push({ t: performance.now(), v: dmg });
+      best.hp -= dmg; best.hitFlash = 1; dmgLog.push({ t: performance.now(), v: dmg });
       roundStats.dmg += dmg; if (bestDist > roundStats.maxDist) roundStats.maxDist = bestDist; if (hs) roundStats.hs++;
       spawnSparks(canvas.width / 2, canvas.height / 2 - 14, hs ? '#facc15' : '#ef4444', 12);
       document.getElementById('hitmarker').style.opacity = '1'; setTimeout(() => document.getElementById('hitmarker').style.opacity = '0', 110);
@@ -709,34 +712,26 @@
 
     if (curKey === 'm4a1') {
       ctx.rotate(adsOn ? 0 : -0.14);
-      // Sağ kol & eldiven
       ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-24, -70, 48, 95, 16); ctx.fill();
       ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(-22, -108, 44, 46, 12); ctx.fill();
-      // Dipçik & gövde
       ctx.fillStyle = dark; ctx.fillRect(-18, -62, 36, 70);
       ctx.fillStyle = bodyCol; ctx.beginPath(); ctx.roundRect(-20, -182, 40, 128, 6); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(-14, -176, 8, 114);
-      // Raylı ön el kundağı
       ctx.fillStyle = metal; ctx.fillRect(-14, -238, 28, 60);
       ctx.fillStyle = '#020617'; for (let y = -230; y < -184; y += 10) ctx.fillRect(-16, y, 32, 3);
-      // Holo nişangâh
       ctx.fillStyle = '#0f172a'; ctx.fillRect(-15, -148, 30, 26);
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.strokeRect(-11, -144, 22, 16);
       ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(0, -136, 2, 0, Math.PI * 2); ctx.fill();
-      // Namlu & susturucu
       ctx.fillStyle = steel; ctx.fillRect(-5, -274, 10, 40);
       if (suppressed) { ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.roundRect(-8, -322, 16, 52, 4); ctx.fill(); muzzleY = -326; }
       else { ctx.fillStyle = '#020617'; ctx.fillRect(-7, -280, 14, 10); muzzleY = -282; }
     } else if (curKey === 'ak47') {
       ctx.rotate(adsOn ? 0 : -0.15);
-      // Ahşap dipçik & el kundağı
       ctx.fillStyle = '#78350f'; ctx.fillRect(-18, -72, 36, 82);
       ctx.fillStyle = bodyCol; ctx.beginPath(); ctx.roundRect(-19, -184, 38, 118, 5); ctx.fill();
       ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.roundRect(-15, -236, 30, 56, 4); ctx.fill();
       ctx.fillStyle = '#b45309'; ctx.fillRect(-10, -230, 6, 44);
-      // Kavisli muz şarjör
       ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(-12, -110); ctx.quadraticCurveTo(-34, -100, -40, -68); ctx.lineTo(-22, -64); ctx.quadraticCurveTo(-18, -90, 6, -98); ctx.closePath(); ctx.fill();
-      // Üst sürgü & arpacık
       ctx.fillStyle = '#334155'; ctx.fillRect(-6, -276, 12, 44);
       ctx.fillStyle = '#0f172a'; ctx.fillRect(-4, -278, 8, 14);
       if (suppressed) { ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.roundRect(-8, -322, 16, 50, 4); ctx.fill(); muzzleY = -326; }
@@ -745,13 +740,10 @@
       ctx.rotate(adsOn ? 0 : -0.1);
       ctx.fillStyle = '#14532d'; ctx.beginPath(); ctx.roundRect(-22, -172, 44, 180, 8); ctx.fill();
       ctx.fillStyle = '#052e16'; ctx.fillRect(-10, -180, 20, 60);
-      // Kalın uzun namlu
       ctx.fillStyle = metal; ctx.fillRect(-7, -308, 14, 140);
       ctx.fillStyle = '#020617'; ctx.fillRect(-10, -322, 20, 18);
-      // Dürbün gövdesi
       ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-14, -198, 28, 72, 10); ctx.fill();
       ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, -162, 7, 0, Math.PI * 2); ctx.fill();
-      // Cıvata kolu
       ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(18, -110); ctx.lineTo(36, -104); ctx.stroke();
       muzzleY = -326;
     } else if (curKey === 'm870') {
@@ -759,26 +751,21 @@
       const pOff = Math.sin(pumpAnim * Math.PI) * 24;
       ctx.fillStyle = '#78350f'; ctx.fillRect(-18, -80, 36, 90);
       ctx.fillStyle = metal; ctx.beginPath(); ctx.roundRect(-19, -190, 38, 114, 6); ctx.fill();
-      // Geniş namlu + alt tüp
       ctx.fillStyle = steel; ctx.fillRect(-11, -280, 22, 96);
       ctx.fillStyle = '#0f172a'; ctx.fillRect(-8, -264, 16, 80);
-      // Pompa kolu
       ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.roundRect(-16, -216 + pOff, 32, 42, 6); ctx.fill();
       muzzleY = -286;
     } else if (curKey === 'm9') {
       ctx.rotate(adsOn ? 0 : -0.08);
       const slideBack = recoil * 1.4;
-      // Eldivenli el
       ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-24, -76, 48, 86, 16); ctx.fill();
       ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(-18, -118, 36, 52, 10); ctx.fill();
-      // Gövde & sürgü
       ctx.fillStyle = dark; ctx.beginPath(); ctx.roundRect(-14, -150, 28, 86, 4); ctx.fill();
       ctx.fillStyle = skinColor || '#475569'; ctx.beginPath(); ctx.roundRect(-13, -184 + slideBack, 26, 78, 3); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(-8, -176 + slideBack, 5, 62);
       if (suppressed) { ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.roundRect(-7, -234 + slideBack, 14, 52, 4); ctx.fill(); muzzleY = -238; }
       else muzzleY = -188;
     } else {
-      // Taktiksel bıçak
       const swing = Math.sin(slashAnim * Math.PI);
       ctx.rotate(-0.45 + swing * 1.25);
       ctx.translate(-swing * 40, -swing * 20);
@@ -796,6 +783,97 @@
       ctx.beginPath(); ctx.arc(0, muzzleY, (suppressed ? 6 : 12) * muzzleGlow, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
+  }
+
+  function drawEnemyCharacter(e, sx, groundY, eh, isSmoke) {
+    const ew = eh * 0.44;
+    const legSwing = Math.sin(e.walkPhase) * (ew * 0.22);
+    const flash = e.hitFlash > 0.05;
+    const bodyCol = flash ? '#ffffff' : (e.zombie ? '#2d4a2b' : '#3f1d1d');
+    const armorCol = flash ? '#ffffff' : (e.zombie ? '#1f331e' : '#991b1b');
+    const helmCol = flash ? '#ffffff' : (e.zombie ? '#14532d' : '#1e293b');
+
+    // Yer gölgesi
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.beginPath();
+    ctx.ellipse(sx, groundY + 4, ew * 0.62, Math.max(4, eh * 0.06), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bacaklar
+    ctx.strokeStyle = flash ? '#ffffff' : '#0f172a';
+    ctx.lineWidth = Math.max(3, ew * 0.22);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx - ew * 0.18, groundY - eh * 0.34);
+    ctx.lineTo(sx - ew * 0.22 + legSwing, groundY);
+    ctx.moveTo(sx + ew * 0.18, groundY - eh * 0.34);
+    ctx.lineTo(sx + ew * 0.22 - legSwing, groundY);
+    ctx.stroke();
+
+    // Gövde & taktik yelek
+    const torsoTop = groundY - eh * 0.72;
+    const torsoH = eh * 0.40;
+    ctx.fillStyle = bodyCol;
+    ctx.beginPath();
+    ctx.roundRect(sx - ew * 0.36, torsoTop, ew * 0.72, torsoH, ew * 0.12);
+    ctx.fill();
+
+    ctx.fillStyle = armorCol;
+    ctx.fillRect(sx - ew * 0.26, torsoTop + torsoH * 0.14, ew * 0.52, torsoH * 0.56);
+
+    // Omuzluklar
+    ctx.fillStyle = helmCol;
+    ctx.beginPath();
+    ctx.roundRect(sx - ew * 0.54, torsoTop + torsoH * 0.05, ew * 0.24, torsoH * 0.32, 4);
+    ctx.roundRect(sx + ew * 0.30, torsoTop + torsoH * 0.05, ew * 0.24, torsoH * 0.32, 4);
+    ctx.fill();
+
+    // Kollar & silah
+    if (e.zombie) {
+      ctx.strokeStyle = flash ? '#ffffff' : '#3f6212';
+      ctx.lineWidth = Math.max(3, ew * 0.18);
+      ctx.beginPath();
+      ctx.moveTo(sx - ew * 0.38, torsoTop + torsoH * 0.28);
+      ctx.lineTo(sx - ew * 0.56, torsoTop + torsoH * 0.66);
+      ctx.moveTo(sx + ew * 0.38, torsoTop + torsoH * 0.28);
+      ctx.lineTo(sx + ew * 0.56, torsoTop + torsoH * 0.66);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(sx + ew * 0.12, torsoTop + torsoH * 0.44, ew * 0.54, Math.max(3, eh * 0.055));
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(sx + ew * 0.56, torsoTop + torsoH * 0.40, Math.max(2, ew * 0.10), Math.max(3, eh * 0.09));
+    }
+
+    // Kafa, kask & vizör
+    const headY = groundY - eh * 0.84;
+    const headR = ew * 0.26;
+    ctx.fillStyle = flash ? '#ffffff' : (e.zombie ? '#65a30d' : '#cbd5e1');
+    ctx.beginPath();
+    ctx.arc(sx, headY, headR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = helmCol;
+    ctx.beginPath();
+    ctx.arc(sx, headY - headR * 0.12, headR * 1.05, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = e.zombie ? '#facc15' : '#ef4444';
+    ctx.fillRect(sx - headR * 0.65, headY - headR * 0.15, headR * 1.3, Math.max(2, headR * 0.34));
+
+    if (isSmoke) {
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx - ew * 0.42, groundY - eh * 0.96, ew * 0.84, eh * 0.96);
+    }
+
+    // Can barı
+    const barW = Math.max(26, ew * 0.92);
+    const barY = groundY - eh - 12;
+    ctx.fillStyle = 'rgba(2,6,23,0.75)';
+    ctx.fillRect(sx - barW / 2, barY, barW, 5);
+    ctx.fillStyle = e.zombie ? '#4ade80' : '#ef4444';
+    ctx.fillRect(sx - barW / 2, barY, barW * Math.max(0, e.hp / (e.maxHp || 100)), 5);
   }
 
   function renderFrame() {
@@ -855,17 +933,25 @@
       ctx.fillStyle = pk.type === 'hp' ? '#22c55e' : '#eab308'; ctx.fillRect(sx - sz / 2, halfH + sz * 0.7, sz, sz * 0.7);
     }
 
-    for (const e of enemies) {
-      const dist = Math.hypot(e.x - px, e.y - py);
-      let ang = Math.atan2(e.y - py, e.x - px) - pa; while (ang > Math.PI) ang -= Math.PI * 2; while (ang < -Math.PI) ang += Math.PI * 2;
-      if (Math.abs(ang) > fov * 0.72) continue;
-      const sx = (0.5 + ang / fov) * W, rIdx = Math.floor((sx / W) * rays); if (zBuf[rIdx] < dist - 0.15 && smokeActive <= 0 && uavTimer <= 0) continue;
-      const eh = Math.min(H * 0.9, (H * 0.85) / Math.max(0.3, dist)), ew = eh * 0.42, ey = halfH - eh * 0.48;
-      ctx.strokeStyle = smokeActive > 0 ? '#4ade80' : 'transparent'; ctx.lineWidth = smokeActive > 0 ? 2 : 0;
-      ctx.fillStyle = e.zombie ? '#15803d' : '#dc2626'; ctx.fillRect(sx - ew / 2, ey + eh * 0.24, ew, eh * 0.52);
-      if (smokeActive > 0) ctx.strokeRect(sx - ew / 2, ey + eh * 0.24, ew, eh * 0.52);
-      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(sx, ey + eh * 0.14, ew * 0.34, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ef4444'; ctx.fillRect(sx - ew * 0.5, ey - 8, ew * Math.max(0, e.hp / 100), 4);
+    const visibleEnemies = enemies
+      .map(e => {
+        const dist = Math.hypot(e.x - px, e.y - py);
+        let ang = Math.atan2(e.y - py, e.x - px) - pa;
+        while (ang > Math.PI) ang -= Math.PI * 2;
+        while (ang < -Math.PI) ang += Math.PI * 2;
+        return { e, dist, ang };
+      })
+      .filter(item => Math.abs(item.ang) <= fov * 0.72)
+      .sort((a, b) => b.dist - a.dist);
+
+    for (const item of visibleEnemies) {
+      const { e, dist, ang } = item;
+      const sx = (0.5 + ang / fov) * W;
+      const rIdx = Math.max(0, Math.min(rays - 1, Math.floor((sx / W) * rays)));
+      if (zBuf[rIdx] < dist - 0.15 && smokeActive <= 0 && uavTimer <= 0) continue;
+      const eh = Math.min(H * 0.85, (H * 0.88) / Math.max(0.35, dist));
+      const groundY = halfH + eh * 0.44;
+      drawEnemyCharacter(e, sx, groundY, eh, smokeActive > 0);
     }
 
     if (smokeActive > 0) {
@@ -958,7 +1044,10 @@
     recoil *= 0.72; if (firing && !editHudOn && fireMode === 'auto') shoot();
     const now = performance.now();
     for (const e of enemies) {
-      const ex = e.x + e.dir * (e.zombie ? 0.036 : 0.026) * timeScale; if (!isWall(ex, e.y)) e.x = ex; else e.dir *= -1;
+      e.hitFlash = Math.max(0, (e.hitFlash || 0) - 0.14);
+      const step = (e.zombie ? 0.036 : 0.026) * timeScale;
+      const ex = e.x + e.dir * step;
+      if (!isWall(ex, e.y)) { e.x = ex; e.walkPhase += step * 8.5; } else e.dir *= -1;
       if (now > e.nextShot) { e.nextShot = now + 1500 + Math.random() * 1200; if (Math.random() < 0.3) { hp -= mode === 'rush' ? 14 : 7; streak = 0; if (hp <= 0) { redScore++; profile.deaths++; saveProfile(); hp = 100; px = 8; py = 2; } updateHUD(); } }
     }
     renderFrame();
