@@ -564,6 +564,44 @@ button,select,a,.mc,#nav button,#modes button,#maps button,#guns button,#snWeath
   </div>
 </div>
 
+
+<style id="sn-net-css">
+#snNetModal{position:fixed;inset:0;z-index:88;display:none;place-items:center;background:rgba(4,9,18,.82);touch-action:manipulation}
+#snNetBox{width:min(92vw,380px);background:linear-gradient(160deg,#101c30,#0a1220);border:1.5px solid rgba(78,232,255,.55);border-radius:18px;padding:20px 18px 16px;text-align:center;box-shadow:0 20px 55px rgba(0,0,0,.68);color:#eef4fb;font-family:system-ui,-apple-system,sans-serif}
+#snNetBox h3{margin:0 0 4px;font-size:18px;color:#7fe8ff;letter-spacing:.03em}
+#snNetBox p{margin:0 0 12px;font-size:12px;color:#9eb3c9;line-height:1.4}
+.sn-net-row{display:flex;gap:8px;margin-bottom:10px}
+.sn-net-btn{flex:1;padding:11px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.2);background:#182a42;color:#eef4fb;font:800 13px system-ui;cursor:pointer;touch-action:manipulation}
+.sn-net-btn.gold{background:linear-gradient(135deg,#f5c759,#d69a22);color:#141006;border-color:#ffe291}
+.sn-net-btn.cyan{background:linear-gradient(135deg,#2bb8d6,#16708a);color:#fff;border-color:#7fe8ff}
+#snNetCodeInp{width:120px;padding:10px;border-radius:10px;border:1.5px solid rgba(78,232,255,.5);background:#0c1726;color:#ffe291;font:900 18px system-ui;text-align:center;letter-spacing:.18em}
+#snNetRoomDisp{display:none;margin:10px 0;padding:10px;border-radius:12px;background:rgba(78,232,255,.1);border:1px dashed rgba(78,232,255,.5)}
+#snNetRoomDisp b{font-size:28px;letter-spacing:.22em;color:#ffe291;display:block}
+#snNetStatus{min-height:18px;font-size:12px;color:#b8f5ff;margin:8px 0 6px;font-weight:700}
+#snNetCancel{background:transparent;border:none;color:#8fa5bc;font-size:12px;cursor:pointer;padding:6px 12px;touch-action:manipulation}
+#snP2PBtn{margin-left:6px;padding:6px 11px;border-radius:999px;border:1px solid #4ee8ff88;background:rgba(12,34,52,.9);color:#b8f5ff;font:800 11px system-ui;cursor:pointer;touch-action:manipulation}
+</style>
+<div id="snNetModal">
+  <div id="snNetBox">
+    <h3>🌐 ÇEVRİMİÇİ ODA (P2P)</h3>
+    <p>Farklı telefondan oynamak için oda kurup 4 haneli kodu arkadaşına gönder, ya da onun kodunu gir.</p>
+    <div class="sn-net-row">
+      <button class="sn-net-btn gold" id="snNetHost">👑 Oda Kur</button>
+    </div>
+    <div id="snNetRoomDisp">
+      <span style="font-size:11px;color:#a9bdd1">ODA KODU (kopyalamak için dokun)</span>
+      <b id="snNetRoomVal">----</b>
+    </div>
+    <div class="sn-net-row" style="align-items:center">
+      <input id="snNetCodeInp" type="tel" maxlength="4" placeholder="1234" inputmode="numeric">
+      <button class="sn-net-btn cyan" id="snNetJoin">🚪 Odaya Katıl</button>
+    </div>
+    <div id="snNetStatus"></div>
+    <button class="sn-net-btn gold" id="snNetPlay" style="display:none;width:100%;margin-top:4px">▶ BİRLİKTE BAŞLA</button>
+    <button id="snNetCancel">Kapat</button>
+  </div>
+</div>
+
 </head><body>
 <div class="u" id="hurt"></div>
 <div class="u" id="dmgDir"></div>
@@ -685,7 +723,10 @@ const MAPS=[{n:'İstanbul',g:0xffffff,w:[]},
 {n:'Ambar',g:0x8b8d8a,sp:[22,-17.5,.6],w:[[-18,2,1,45,4,0x8d8a82],[18,2,1,45,4,0x8d8a82],[0,-20.5,37,1,4,0x8d8a82],[0,24.5,37,1,4,0x8d8a82],
 [-4.1,-5,3.8,.5,4,0x6d7880],[4.1,-5,3.8,.5,4,0x6d7880],[-4.1,9,3.8,.5,4,0x6d7880],[4.1,9,3.8,.5,4,0x6d7880],[-6,-2.3,.5,5.4,4,0x6d7880],[-6,7,.5,4,4,0x6d7880],[6,-2.3,.5,5.4,4,0x6d7880],[6,7,.5,4,4,0x6d7880],
 [-12,-9,6,2.4,2.6,0x9a3f2e],[12,-9,2.4,6,2.6,0x2f5f86],[-12,12,2.4,6,2.6,0x3f7a55],[12,13,6,2.4,2.6,0xb27a25],[0,-10,5,.8,1.2,0xa8a49a],[0,15,5,.8,1.2,0xa8a49a],[0,18,7,1,3,0x9a3f2e],[0,-14,7,1,3,0x2f5f86],
-[-3,3,1.6,1.6,1.6,0x8a6a3c],[3.2,0,1.6,2.4,1.3,0x8a6a3c],[-14,2,1.8,1.8,1.8,0x8a6a3c],[14.5,3,1.6,3,1.5,0x8a6a3c]]}];
+[-3,3,1.6,1.6,1.6,0x8a6a3c],[3.2,0,1.6,2.4,1.3,0x8a6a3c],[-14,2,1.8,1.8,1.8,0x8a6a3c],[14.5,3,1.6,3,1.5,0x8a6a3c]]},
+{n:'Kutup Üssü',g:0xc8dde8,w:[...edge(0x6e8fa3),[-12,18,10,2.2,4.2,0x8bb0c7],[12,18,10,2.2,4.2,0x8bb0c7],[0,4,10,2.2,3.4,0x4f6d82],[-16,-2,2.2,12,4.5,0x8bb0c7],[16,-2,2.2,12,4.5,0x8bb0c7],[-6,-14,8,2.2,3.8,0x6e8fa3],[6,-14,8,2.2,3.8,0x6e8fa3],[0,-2,4,4,2.6,0xb6d6e8],[-10,8,2.6,2.6,1.8,0x496070],[10,8,2.6,2.6,1.8,0x496070],[0,18,3,3,2,0x3d5566]]},
+{n:'Volkan Vadisi',g:0x3d2e2c,w:[...edge(0x281e1d),[-14,14,10,2.6,4.2,0x3a2b29],[14,14,10,2.6,4.2,0x3a2b29],[-4,2,6,3,3.2,0x47332f],[8,-2,4,10,3.8,0x2e211f],[-10,-12,10,2.6,4.4,0x3a2b29],[12,-14,8,2.6,4.0,0x47332f],[0,-16,6,2.4,2.8,0xd94f1c],[-18,0,2.4,10,0.4,0xff5a1f],[18,0,2.4,10,0.4,0xff5a1f],[0,10,2.6,2.6,1.8,0x593a2b],[0,-4,2.6,2.6,1.8,0x593a2b]]},
+{n:'Metropol Çatı',g:0x525966,w:[...edge(0x3a404a),[-12,14,6,3,2.2,0x6c7582],[12,14,6,3,2.2,0x6c7582],[-12,-10,6,3,2.2,0x6c7582],[12,-10,6,3,2.2,0x6c7582],[0,2,8,6,1.3,0x385e7c],[-6,2,1.2,6,2.6,0x434a57],[6,2,1.2,6,2.6,0x434a57],[0,16,9,1.8,1.6,0x7f8896],[0,-14,9,1.8,1.6,0x7f8896],[-18,2,2.5,5,2.4,0x5d6673],[18,2,2.5,5,2.4,0x5d6673]]}];
 let map=0,walls=[],mg=new T.Group(),boxes=[];sc.add(mg);
 function setMap(i){map=i;sc.remove(mg);mg=new T.Group();sc.add(mg);walls=MAPS[i].w.slice();boxes=[];ist.visible=!i;ground.material.color.set(MAPS[i].g);
 for(const [x,z,w,d,h,c] of walls){const m=add(box,fx(std({color:c,map:sm,normalMap:sn,roughness:.7}),'wall'),x,h/2,z,mg);m.scale.set(w,h,d);m.receiveShadow=true;boxes.push(new T.Box3(V(x-w/2,0,z-d/2),V(x+w/2,h,z+d/2)));
@@ -864,6 +905,9 @@ variant({n:'Ağır Makineli',b:4,d:2,t:.085,m:100,rl:4,a:1},0x4a4f3a,[1.2,1.15,1
 variant({n:'Nişancı Tüfeği',b:4,d:5,t:.35,m:12,rl:2.2,z:30},0x6b5840,[1,1,1.15],(g,m)=>{drum(g,m,.15,-.05,.04,.3,'x');add(bev(.03,.06,.04),m,0,.11,-.05,g)});
 variant({n:'Oto Pompalı',b:3,d:.8,t:.3,m:10,rl:2.8,k:8,a:1},0x7a2f2a,[1.1,1.1,.95],(g,m)=>drum(g,m,-.13,-.1,.085,.11,'z'));
 variant({n:'Balta',b:0,d:6,t:.75,m:1,range:2.9},0x8b2e24,[1.1,1.1,1],(g,m)=>add(bev(.025,.19,.1),m,0,.09,-.34,g));
+variant({n:'Karambit',b:0,d:5,t:.28,m:1,range:2.5},0x1e2530,[.95,.95,.95],(g,m)=>{add(bev(.016,.09,.12),std({color:0x4ee8ff,metalness:.9,roughness:.2}),0,.035,-.32,g).rotation.x=.65;const rg=new T.Mesh(new T.TorusGeometry(.036,.009,8,14),std({color:0x4ee8ff,metalness:.85,roughness:.2}));rg.position.set(0,-.01,.09);rg.rotation.y=Math.PI/2;g.add(rg);});
+variant({n:'P90 Taktik',b:2,d:1.35,t:.06,m:50,rl:1.7,a:1},0x2d3a4a,[1.02,1.08,.96],(g,m)=>{add(bev(.065,.045,.34),std({color:0x222933,metalness:.5,roughness:.45}),0,.085,-.22,g);add(bev(.024,.04,.07),std({color:0x333c48,metalness:.7,roughness:.3}),0,.12,-.12,g);add(bev(.012,.012,.01),new T.MeshBasicMaterial({color:0x44ff99}),0,.125,-.156,g);});
+variant({n:'Taktik DMR',b:5,d:7.5,t:.36,m:10,rl:1.9,z:14},0x8a7356,[1.0,1.0,.90],(g,m)=>{drum(g,std({color:0x1b1e24,metalness:.85,roughness:.25}),.045,-.72,.024,.18,'x');add(bev(.04,.09,.06),m,0,-.065,-.16,g);});
 gun.position.set(.24,-.24,-.55);cam.add(gun);
 // parçacıklar (blending)
 const dot=tex(cv(64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64)}),1);
@@ -4551,6 +4595,480 @@ function finalSuiteTick(){
       noiseBurst(bus,t,0.14,1300*j,0.7,'lowpass',0.48);
     }
   };
+})();
+
+
+
+// ===== snCore5Pack: Smart Bot AI, Recoil+Hitstop, 3D Stereo Audio, Dynamic FPS Res, Save Backup =====
+(()=>{
+  // ------------------------------------------------------------------
+  // 1) GERÇEKÇİ GERİ TEPME (Recoil Pattern) + MİKRO DARBE DURAKLAMASI (Hitstop)
+  // ------------------------------------------------------------------
+  const RECOIL=[
+    {v:0.00,h:0.00}, // 0 Bıçak
+    {v:0.018,h:0.006}, // 1 Tabanca
+    {v:0.011,h:0.010}, // 2 SMG
+    {v:0.048,h:0.016}, // 3 Pompalı
+    {v:0.019,h:0.009}, // 4 Tüfek
+    {v:0.062,h:0.014}, // 5 Keskin Nişancı
+  ];
+  let _recV=0, _recH=0, _recRecovV=0, _recRecovH=0, _shotIdx=0, _lastShotT=0;
+
+  const _origShootC5=shoot;
+  shoot=function(){
+    const now=performance.now();
+    if(now-_lastShotT>380)_shotIdx=0; else _shotIdx++;
+    _lastShotT=now;
+    const res=_origShootC5();
+    if(on&&cur>0&&RECOIL[cur]){
+      const rc=RECOIL[cur];
+      const gripMul=(W[cur].att&&W[cur].att.grip)?0.68:1;
+      const dv=rc.v*gripMul*(0.88+Math.random()*0.24);
+      const patternSide=((_shotIdx%4)<2?1:-1);
+      const dh=rc.h*gripMul*(Math.random()*0.65+0.35)*patternSide;
+      pitch=Math.min(1.35,pitch+dv);
+      yaw+=dh;
+      _recRecovV+=dv*0.72;
+      _recRecovH+=dh*0.58;
+    }
+    return res;
+  };
+
+  let _hsTimer=null;
+  const _origKillC5=kill;
+  kill=function(z,head){
+    const wasDead=z&&z.dead;
+    const res=_origKillC5(z,head);
+    if(!wasDead&&on&&(head||cur===3||cur===5)){
+      // Subtle 32ms hitstop micro-impact (never freezes input)
+      window._slowMo=0.2;
+      if(_hsTimer)clearTimeout(_hsTimer);
+      _hsTimer=setTimeout(()=>{window._slowMo=1;},34);
+    }
+    return res;
+  };
+
+  // ------------------------------------------------------------------
+  // 2) YÖNLÜ 3D STEREO SES (StereoPannerNode: Sol/Sağ Konumlandırma)
+  // ------------------------------------------------------------------
+  window._snSpatialSfx=function(pos,freq=420,dur=0.14,vol=0.16){
+    if(!on||!$('snd')||!$('snd').checked||!ac||!pos)return;
+    if(typeof ac.createStereoPanner!=='function')return;
+    if(ac.state==='suspended')ac.resume().catch(()=>{});
+    const dx=pos.x-cam.position.x, dz=pos.z-cam.position.z;
+    const dist=Math.hypot(dx,dz);
+    if(dist>34||dist<0.6)return;
+    const gainVal=vol*Math.max(0.05,1-dist/34);
+    // Project relative vector onto camera right axis
+    const right=V(1,0,0).applyQuaternion(cam.quaternion);
+    const pan=Math.max(-1,Math.min(1,(dx*right.x+dz*right.z)/dist));
+    const n=Math.max(64,Math.floor(ac.sampleRate*dur));
+    const buf=ac.createBuffer(1,n,ac.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.4);
+    const srcNode=ac.createBufferSource();srcNode.buffer=buf;
+    const flt=ac.createBiquadFilter();flt.type='bandpass';flt.frequency.value=freq;flt.Q.value=1.2;
+    const pn=ac.createStereoPanner();pn.pan.value=pan;
+    const g=ac.createGain();g.gain.value=gainVal;
+    srcNode.connect(flt);flt.connect(g);g.connect(pn);pn.connect(ac.destination);
+    srcNode.start();
+  };
+
+  // ------------------------------------------------------------------
+  // 3) OTOMATİK AKICILIK DENGELEYİCİ (Dinamik Çözünürlük Ölçekleyici)
+  // ------------------------------------------------------------------
+  const isMob=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+  const maxDpr=Math.min(window.devicePixelRatio||1, isMob?1.05:1.5);
+  let _dynScale=maxDpr, _dynOn=true, _lowStreak=0, _highStreak=0;
+  try{if(localStorage.getItem('sn_dynres')==='0')_dynOn=false;}catch(e){}
+  let _fpsFrames=0, _fpsLast=performance.now(), _fpsCur=60;
+
+  function stepDynRes(){
+    if(!_dynOn||!on||typeof ren==='undefined')return;
+    if(_fpsCur<38){
+      _lowStreak++;_highStreak=0;
+      if(_lowStreak>=2&&_dynScale>0.72){
+        _dynScale=Math.max(0.72,+( _dynScale-0.08 ).toFixed(2));
+        ren.setPixelRatio(_dynScale);
+        _lowStreak=0;
+      }
+    }else if(_fpsCur>53){
+      _highStreak++;_lowStreak=0;
+      if(_highStreak>=3&&_dynScale<maxDpr){
+        _dynScale=Math.min(maxDpr,+( _dynScale+0.06 ).toFixed(2));
+        ren.setPixelRatio(_dynScale);
+        _highStreak=0;
+      }
+    }else{
+      _lowStreak=0;_highStreak=0;
+    }
+    const st=$('snDynStat');
+    if(st)st.textContent=Math.round(_fpsCur)+' FPS · %'+Math.round((_dynScale/maxDpr)*100);
+  }
+
+  // ------------------------------------------------------------------
+  // 4) KAYIT YEDEKLEME (Kodla Dışa / İçe Aktar) + AYARLAR SATIRI
+  // ------------------------------------------------------------------
+  function buildSaveCode(){
+    const data={};
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!k)continue;
+      if(k.startsWith('sn_')||['xp','best','fav','kills','heads'].includes(k)){
+        data[k]=localStorage.getItem(k);
+      }
+    }
+    return 'SN1:'+btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  }
+  function loadSaveCode(code){
+    try{
+      const raw=(code||'').trim();
+      if(!raw.startsWith('SN1:'))throw new Error('Geçersiz kod');
+      const obj=JSON.parse(decodeURIComponent(escape(atob(raw.slice(4)))));
+      let n=0;
+      Object.keys(obj).forEach(k=>{
+        if(k.startsWith('sn_')||['xp','best','fav','kills','heads'].includes(k)){
+          localStorage.setItem(k,String(obj[k]));n++;
+        }
+      });
+      if(obj.xp!==undefined)xp=+obj.xp||0;
+      if(obj.best!==undefined)best=+obj.best||0;
+      if(typeof level==='function')level();
+      if(typeof renderExtraMenuCards==='function')renderExtraMenuCards();
+      return n;
+    }catch(e){return -1;}
+  }
+
+  const card=$('tab_s')?.querySelector('.card');
+  if(card&&!$('snCore5Settings')){
+    const box=document.createElement('div');
+    box.id='snCore5Settings';
+    box.style.cssText='margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:8px';
+    box.innerHTML=`
+      <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px">
+        <span><input id="snDynChk" type="checkbox" ${_dynOn?'checked':''}> Otomatik Akıcılık (FPS)</span>
+        <span id="snDynStat" style="color:#7fe0ff;font-weight:700;font-size:11px">Hazır</span>
+      </label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button id="snSaveExp" type="button" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid #f5c75966;background:#1a2638;color:#ffe291;font:700 11px system-ui;cursor:pointer">📋 Yedek Kodu Al</button>
+        <button id="snSaveImp" type="button" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid #4ee8ff66;background:#102436;color:#b8f5ff;font:700 11px system-ui;cursor:pointer">📥 Yedek Yükle</button>
+      </div>
+    `;
+    card.appendChild(box);
+    $('snDynChk').onchange=e=>{
+      _dynOn=e.target.checked;
+      try{localStorage.setItem('sn_dynres',_dynOn?'1':'0');}catch(err){}
+      if(!_dynOn&&typeof ren!=='undefined'){_dynScale=maxDpr;ren.setPixelRatio(maxDpr);}
+    };
+    $('snSaveExp').onclick=()=>{
+      const code=buildSaveCode();
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(code).then(()=>{
+          if(typeof showAchToast==='function')showAchToast('Yedek kodu kopyalandı!');
+        }).catch(()=>prompt('Yedek kodunu kopyala:',code));
+      }else{prompt('Yedek kodunu kopyala:',code);}
+    };
+    $('snSaveImp').onclick=()=>{
+      const c=prompt('Kayıtlı SN1:... yedek kodunu yapıştır:');
+      if(!c)return;
+      const cnt=loadSaveCode(c);
+      if(cnt>=0){
+        if(typeof showAchToast==='function')showAchToast(cnt+' kayıt yüklendi! Sayfayı yenileyebilirsin.');
+      }else{
+        if(typeof showAchToast==='function')showAchToast('Geçersiz yedek kodu!');
+      }
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // 5) AKILLI BOT YAPAY ZEKÂSI (Siper / Geri Çekilme / Yanlama) + ANA TICK
+  // ------------------------------------------------------------------
+  let _lastC5=performance.now(), _spCd=0;
+  function core5Tick(now){
+    requestAnimationFrame(core5Tick);
+    const dt=Math.min((now-_lastC5)/1000||0,0.05);_lastC5=now;
+
+    // Smooth recoil spring recovery
+    if(on&&(_recRecovV>0.0005||Math.abs(_recRecovH)>0.0005)){
+      const rv=_recRecovV*Math.min(1,dt*8.5);
+      const rh=_recRecovH*Math.min(1,dt*8.5);
+      pitch=Math.max(-1.25,pitch-rv);
+      yaw-=rh;
+      _recRecovV-=rv;_recRecovH-=rh;
+    }
+
+    // Dynamic FPS measurement every 0.8s
+    _fpsFrames++;
+    if(now-_fpsLast>=800){
+      _fpsCur=_fpsFrames*1000/(now-_fpsLast);
+      _fpsFrames=0;_fpsLast=now;
+      stepDynRes();
+    }
+
+    // Smart Bot flanking / retreat weaves & directional 3D stereo audio
+    if(on&&Z&&Z.length){
+      const t=now*0.001;
+      for(let i=0;i<Z.length;i++){
+        const z=Z[i];if(!z||z.dead)continue;
+        // Initialize strafe phase once
+        if(z._flk===undefined){z._flk=Math.random()*6.28;z._flkSpd=0.9+Math.random()*0.9;}
+        const dx=cam.position.x-z.position.x, dz=cam.position.z-z.position.z;
+        const d=Math.hypot(dx,dz);
+        if(d<18&&d>2.6){
+          // Lateral flank weave so enemies don't walk like straight robots
+          const nx=-dz/d, nz=dx/d;
+          const wave=Math.sin(t*z._flkSpd+z._flk);
+          const strafeAmt=(z.maxHp&&z.hp<z.maxHp*0.4)?1.55:0.75;
+          z.position.x+=nx*wave*strafeAmt*dt;
+          z.position.z+=nz*wave*strafeAmt*dt;
+          // Retreat step when low HP
+          if(z.maxHp&&z.hp<z.maxHp*0.35&&d<10){
+            z.position.x-=(dx/d)*1.4*dt;
+            z.position.z-=(dz/d)*1.4*dt;
+          }
+          if(typeof block==='function')block(z.position,0.5);
+        }
+      }
+
+      // Periodic directional 3D stereo cue from closest alive threat
+      _spCd-=dt;
+      if(_spCd<=0){
+        _spCd=0.85+Math.random()*0.55;
+        let near=null, bd=32;
+        for(const z of Z){
+          if(!z||z.dead)continue;
+          const d=Math.hypot(z.position.x-cam.position.x,z.position.z-cam.position.z);
+          if(d<bd){bd=d;near=z;}
+        }
+        if(near)window._snSpatialSfx(near.position,bd<10?290:480,0.12,bd<10?0.16:0.09);
+      }
+    }
+  }
+  requestAnimationFrame(core5Tick);
+})();
+
+
+
+// ===== Atmosphere & Props for Kutup Üssü (5), Volkan Vadisi (6), Metropol Çatı (7) =====
+(()=>{
+  const _origSetMapNew=setMap;
+  setMap=function(i){
+    _origSetMapNew(i);
+    if(!sc.fog)return;
+    if(i===5){sc.fog.color.setHex(0x9fc2d6);sc.fog.near=16;sc.fog.far=140;}
+    else if(i===6){sc.fog.color.setHex(0x632e20);sc.fog.near=12;sc.fog.far=110;}
+    else if(i===7){sc.fog.color.setHex(0x3a4866);sc.fog.near=14;sc.fog.far=135;}
+  };
+  if(typeof _pvCache!=='undefined'&&_pvCache)Object.keys(_pvCache).forEach(k=>delete _pvCache[k]);
+})();
+
+
+
+// ===== snP2PNetPack: Cross-Phone Real-Time Online Rooms via PeerJS (WebRTC) =====
+(()=>{
+  const PREFIX='sonnobet-room-';
+  let peer=null, conn=null, isHost=false, roomCode='', connected=false;
+  let remoteMesh=null, remoteHp=100, remoteName='Arkadaş', lastSync=0;
+  let myPeerHp=100, p2pKills=0, p2pDeaths=0;
+
+  const modal=$('snNetModal'), stEl=$('snNetStatus'), rdEl=$('snNetRoomDisp'), rvEl=$('snNetRoomVal'), playBtn=$('snNetPlay');
+  function setSt(t,col='#b8f5ff'){if(stEl){stEl.textContent=t;stEl.style.color=col;}}
+
+  // Add quick "🌐 Online Oda" button inside menu top area or side panel
+  const chipEl=$('chip');
+  if(chipEl&&!$('snP2PBtn')){
+    const b=document.createElement('button');
+    b.id='snP2PBtn';b.type='button';b.textContent='🌐 Online Oda';
+    b.onclick=e=>{e.stopPropagation();if(modal)modal.style.display='grid';};
+    chipEl.parentElement.insertBefore(b,chipEl.nextSibling);
+  }
+  // Also open our P2P modal cleanly if user selects Online mode ("4") without Claude room
+  const _origStartP2P=start;
+  start=function(){
+    if(String($('mode').value)==='4'&&!room&&!connected){
+      if(modal)modal.style.display='grid';
+      setSt('Önce oda kur veya arkadaşının kodunu gir.');
+      return;
+    }
+    return _origStartP2P();
+  };
+
+  function loadPeerJS(cb){
+    if(window.Peer)return cb(null);
+    setSt('Bağlantı modülü yükleniyor…');
+    const scTag=document.createElement('script');
+    scTag.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+    scTag.onload=()=>cb(null);
+    scTag.onerror=()=>cb(new Error('PeerJS yüklenemedi (internet veya tarayıcı kısıtı).'));
+    document.head.appendChild(scTag);
+  }
+
+  function makeRemoteAvatar(name){
+    if(remoteMesh)sc.remove(remoteMesh);
+    const g=new T.Group();
+    const armor=std({color:0xf5b342,roughness:.4,metalness:.35});
+    const darkG=std({color:0x1b2230,roughness:.6});
+    const visor=new T.MeshBasicMaterial({color:0xffd86b});
+    add(C(.29,.22,.72,8),armor,0,1.18,0,g);
+    add(S(.21),darkG,0,1.76,0,g);
+    add(box,visor,0,1.77,.19,g).scale.set(.26,.07,.05);
+    add(C(.09,.08,.62,6),darkG,-.12,.38,0,g);
+    add(C(.09,.08,.62,6),darkG,.12,.38,0,g);
+    const rf=add(box,std({color:0x2b313a,metalness:.85}),.28,1.25,.28,g);rf.scale.set(.08,.1,.62);
+    // Nameplate sprite
+    const bc=document.createElement('canvas');bc.width=160;bc.height=40;
+    const bg=bc.getContext('2d');
+    bg.fillStyle='rgba(14,22,36,.85)';bg.fillRect(4,4,152,32);
+    bg.strokeStyle='#f5c759';bg.lineWidth=2.5;bg.strokeRect(4,4,152,32);
+    bg.fillStyle='#ffe291';bg.font='800 18px system-ui';bg.textAlign='center';bg.textBaseline='middle';
+    bg.fillText((name||'Arkadaş').slice(0,12),80,21);
+    const spr=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(bc),transparent:true,depthTest:false}));
+    spr.position.set(0,2.35,0);spr.scale.set(1.55,.39,1);g.add(spr);
+    g.position.set(0,0,-6);
+    sc.add(g);remoteMesh=g;
+  }
+
+  function wireConn(c){
+    conn=c;
+    c.on('open',()=>{
+      connected=true;
+      setSt('✅ Arkadaş bağlandı! Hazırsanız başlayın.','#6bffb0');
+      if(playBtn)playBtn.style.display='block';
+      const myName=(localStorage.getItem('sn_name')||'Oyuncu').slice(0,12);
+      c.send({t:'hello',name:myName,map});
+      makeRemoteAvatar(remoteName);
+    });
+    c.on('data',d=>{
+      if(!d||typeof d!=='object')return;
+      if(d.t==='hello'){
+        remoteName=d.name||'Arkadaş';
+        makeRemoteAvatar(remoteName);
+        if(!isHost&&typeof d.map==='number'&&d.map!==map&&typeof setMap==='function')setMap(d.map);
+      }else if(d.t==='start'){
+        if(modal)modal.style.display='none';
+        if(typeof d.map==='number'&&d.map!==map&&typeof setMap==='function')setMap(d.map);
+        $('mode').value='0';
+        myPeerHp=100;
+        if(typeof start==='function')start();
+        if(typeof announce==='function')announce('ONLINE MAÇ BAŞLADI!',true);
+      }else if(d.t==='st'){
+        if(!remoteMesh)makeRemoteAvatar(remoteName);
+        remoteMesh.position.set(d.x,Math.max(0,(d.y||1.7)-1.7),d.z);
+        remoteMesh.rotation.y=d.ry||0;
+        remoteHp=d.hp??100;
+        remoteMesh.visible=remoteHp>0;
+      }else if(d.t==='hit'){
+        if(on){
+          hp=Math.max(0,hp-(d.dmg||12));
+          if($('hurt'))$('hurt').style.opacity=.75;
+          if(typeof vib==='function')vib(30);
+          if(hp<=0){
+            p2pDeaths++;
+            if(typeof announce==='function')announce('VURULDUN! YENİDEN DOĞULUYOR…',true);
+            hp=100;
+            cam.position.set((Math.random()-.5)*16,1.7,(Math.random()-.5)*16);
+          }
+        }
+      }
+    });
+    c.on('close',()=>{
+      connected=false;
+      setSt('Bağlantı kesildi.','#ff8a8a');
+      if(remoteMesh){sc.remove(remoteMesh);remoteMesh=null;}
+      if(playBtn)playBtn.style.display='none';
+    });
+    c.on('error',err=>setSt('Hata: '+(err&&err.message?err.message:'Bağlantı kurulamadı'),'#ff8a8a'));
+  }
+
+  function cleanup(){
+    try{if(conn)conn.close();}catch(e){}
+    try{if(peer)peer.destroy();}catch(e){}
+    conn=null;peer=null;connected=false;
+    if(playBtn)playBtn.style.display='none';
+  }
+
+  const hostBtn=$('snNetHost'), joinBtn=$('snNetJoin'), inp=$('snNetCodeInp'), cBtn=$('snNetCancel');
+  if(hostBtn)hostBtn.onclick=()=>{
+    cleanup();isHost=true;
+    loadPeerJS(err=>{
+      if(err)return setSt(err.message,'#ff9b9b');
+      roomCode=String(1000+Math.floor(Math.random()*9000));
+      setSt('Oda açılıyor…');
+      peer=new window.Peer(PREFIX+roomCode);
+      peer.on('open',()=>{
+        if(rdEl)rdEl.style.display='block';
+        if(rvEl)rvEl.textContent=roomCode;
+        setSt('Arkadaşının bu kodu girmesi bekleniyor…');
+      });
+      peer.on('connection',c=>wireConn(c));
+      peer.on('error',e=>setSt('Sunucu hatası: '+(e&&e.type?e.type:'tekrar dene'),'#ff9b9b'));
+    });
+  };
+  if(rvEl)rvEl.onclick=()=>{
+    if(!roomCode)return;
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(roomCode).then(()=>setSt('Kod kopyalandı: '+roomCode,'#6bffb0')).catch(()=>{});
+    }
+  };
+  if(joinBtn)joinBtn.onclick=()=>{
+    const code=(inp&&inp.value||'').replace(/\D/g,'').slice(0,4);
+    if(code.length!==4)return setSt('Lütfen 4 haneli oda kodunu gir.','#ffd970');
+    cleanup();isHost=false;roomCode=code;
+    loadPeerJS(err=>{
+      if(err)return setSt(err.message,'#ff9b9b');
+      setSt(code+' odasına bağlanılıyor…');
+      peer=new window.Peer();
+      peer.on('open',()=>{
+        const c=peer.connect(PREFIX+code,{reliable:true});
+        wireConn(c);
+      });
+      peer.on('error',e=>setSt('Oda bulunamadı veya bağlantı engellendi ('+(e.type||'hata')+').','#ff9b9b'));
+    });
+  };
+  if(playBtn)playBtn.onclick=()=>{
+    if(!connected||!conn)return;
+    conn.send({t:'start',map});
+    if(modal)modal.style.display='none';
+    $('mode').value='0';
+    if(typeof start==='function')start();
+    if(typeof announce==='function')announce('ONLINE MAÇ BAŞLADI!',true);
+  };
+  if(cBtn)cBtn.onclick=()=>{if(modal)modal.style.display='none';};
+  if(modal)modal.onclick=e=>{if(e.target===modal)modal.style.display='none';};
+
+  // Allow shooting the remote friend in P2P match
+  const _origShootP2P=shoot;
+  shoot=function(){
+    const r=_origShootP2P();
+    if(on&&connected&&conn&&remoteMesh&&remoteMesh.visible){
+      const w=W[cur];
+      const dir=V(0,0,-1).applyQuaternion(cam.quaternion);
+      const tx=remoteMesh.position.x-cam.position.x;
+      const ty=(remoteMesh.position.y+1.2)-cam.position.y;
+      const tz=remoteMesh.position.z-cam.position.z;
+      const proj=tx*dir.x+ty*dir.y+tz*dir.z;
+      if(proj>0&&proj<(w.b?65:3.4)){
+        const px=cam.position.x+dir.x*proj-remoteMesh.position.x;
+        const py=cam.position.y+dir.y*proj-(remoteMesh.position.y+1.2);
+        const pz=cam.position.z+dir.z*proj-remoteMesh.position.z;
+        if(px*px+py*py+pz*pz<0.65*0.65){
+          conn.send({t:'hit',dmg:Math.round((w.d||3)*5)});
+          if(typeof burst==='function')burst(V(remoteMesh.position.x,1.3,remoteMesh.position.z),0xffd86b,5);
+        }
+      }
+    }
+    return r;
+  };
+
+  // Throttled 20Hz position sync
+  function p2pTick(now){
+    requestAnimationFrame(p2pTick);
+    if(on&&connected&&conn&&conn.open&&now-lastSync>50){
+      lastSync=now;
+      conn.send({t:'st',x:+(cam.position.x.toFixed(2)),y:+(cam.position.y.toFixed(2)),z:+(cam.position.z.toFixed(2)),ry:+(yaw.toFixed(2)),hp:Math.round(hp)});
+    }
+  }
+  requestAnimationFrame(p2pTick);
 })();
 
 
