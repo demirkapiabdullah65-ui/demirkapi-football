@@ -459,13 +459,6 @@ body,body *{touch-action:none;-webkit-touch-callout:none}#menu,#menu *,#shop,#sh
 #snUavRing{position:fixed;left:12px;top:calc(80px + env(safe-area-inset-top,0px));width:96px;height:96px;border-radius:50%;border:2px solid #33ff88;box-shadow:0 0 14px rgba(50,255,136,.5);pointer-events:none;z-index:3;display:none}
 #snUavRing::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(51,255,136,.42),transparent 30%);animation:snSpin 1.4s linear infinite}
 
-/* Supply Crate button & modal */
-#snCrateBtn{width:100%;margin-top:4px;background:linear-gradient(135deg,#2a2142,#171b2e)!important;border:1px solid #c9a227!important;border-radius:7px!important;padding:6px 8px!important;font-size:11px!important;color:#ffe291!important;cursor:pointer}
-#snCratePop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#101724f5;border:2px solid #e8b343;border-radius:12px;padding:18px 24px;text-align:center;z-index:30;display:none;box-shadow:0 16px 48px #000c;min-width:220px}
-#snCratePop b{display:block;font-size:16px;color:#ffd970;margin-bottom:6px}
-#snCratePop p{margin:0 0 12px;font-size:13px;color:#e8eef6}
-#snCratePop button{padding:8px 20px;font-size:13px;border-radius:6px;background:#e2a92b;color:#161006}
-
 /* NVG Green Filter */
 .sn-nvg canvas{filter:sepia(1) hue-rotate(68deg) saturate(2.6) brightness(1.18) contrast(1.15)!important}
 
@@ -498,8 +491,6 @@ body.sn-lefty #qr{left:auto!important;right:230px!important}
 <div id="snDmgLayer"></div>
 <div id="snUavRing"></div>
 <div id="snStimBtn">💉2</div>
-<div id="snCratePop"><b id="snCpTitle">SANDIK AÇILDI!</b><p id="snCpTxt"></p><button onclick="document.getElementById('snCratePop').style.display='none'">Tamam</button></div>
-
 <style id="sn-pack5-css">
 /* Turkish Announcement Banner */
 #snAnnounce{position:fixed;left:50%;top:16%;transform:translate(-50%,-8px) scale(.92);z-index:8;pointer-events:none;font:900 22px system-ui,sans-serif;letter-spacing:3px;color:#fff2cc;text-shadow:0 3px 16px #000,0 0 18px rgba(255,177,59,.75);background:linear-gradient(90deg,transparent,rgba(12,17,26,.78) 20%,rgba(12,17,26,.78) 80%,transparent);padding:6px 28px;opacity:0;transition:opacity .22s ease,transform .22s ease;white-space:nowrap}
@@ -522,6 +513,27 @@ body.sn-lefty #qr{left:auto!important;right:230px!important}
   <div class="sn-dom-pill" id="snDomC">C</div>
   <div id="snDomScore">0 / 100</div>
 </div>
+
+<style id="sn-new5-css">
+#snInspectBtn{position:fixed;right:224px;bottom:calc(168px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:50%;border:2px solid #59e3ffaa;background:rgba(10,28,44,.82);color:#b7f3ff;display:none;place-items:center;font-size:18px;font-weight:800;z-index:26;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);touch-action:manipulation}
+#snInspectBtn:active{transform:scale(.92)}
+#snWeatherRow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
+#snWeatherRow button{padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(14,24,40,.85);color:#dce8f5;font:700 11px system-ui;cursor:pointer;touch-action:manipulation}
+#snWeatherRow button.sel{border-color:#f5c759;background:rgba(245,199,89,.22);color:#ffe291}
+#snBuddyHud{position:fixed;left:16px;top:calc(108px + env(safe-area-inset-top,0px));padding:5px 10px;border-radius:10px;background:rgba(8,24,38,.78);border:1px solid rgba(78,232,255,.45);color:#b8f5ff;font:700 11px system-ui;display:none;align-items:center;gap:8px;z-index:22;pointer-events:none}
+#snBuddyBar{width:64px;height:6px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden}
+#snBuddyFill{height:100%;width:100%;background:#4ee8ff;transition:width .15s}
+</style>
+<div id="snInspectBtn" title="Silahı İncele (F)">🔍</div>
+<div id="snBuddyHud"><span>YOLDAŞ</span><div id="snBuddyBar"><div id="snBuddyFill"></div></div></div>
+
+
+<style id="sn-instant-tap">
+button,select,a,.mc,#nav button,#modes button,#maps button,#guns button,#snWeatherRow button,#snInspectBtn,#snStimBtn,#snShareBtn,#snFsBtn,#snQuickRe{
+  touch-action:manipulation!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+</style>
 </head><body>
 <div class="u" id="hurt"></div>
 <div class="u" id="dmgDir"></div>
@@ -2406,6 +2418,124 @@ if(ts){
 
 // 11) Final Frame Loop: Background Camera Orbit, 360° Hero/Weapon Rotation, Target Type Tag, Quick Replay Show, Lobby Synth
 function finalSuiteTick(){
+  requestAnimationFrame(finalSuiteTick);
+  const t=performance.now()*0.001;
+  if(((Math.floor(t*60))&15)===0)updateLobbySynth();
+
+  if(!on&&!editing&&$('menu').style.display!=='none'){
+    // Show Quick Replay after a match ends
+    if(_qReBtn){
+      const ended=$('go').textContent==='Tekrar oyna';
+      _qReBtn.style.display=ended?'block':'none';
+    }
+    // Apply 360° manual drag rotation on top of gentle idle motion
+    if(hero&&hero.visible){
+      hero.rotation.y=0.35+_heroDragYaw+Math.sin(t*0.45)*0.1;
+    }
+    if(pv&&pv.visible){
+      pv.rotation.y=Math.PI/2+_pvDragYaw+Math.sin(t*0.5)*0.22;
+    }
+    // Cinematic slow background camera orbit per map
+    if(map===0){
+      cam.position.set(Math.sin(t*0.11)*18,7.5+Math.sin(t*0.17)*1.2,24+Math.cos(t*0.11)*8);
+      cam.lookAt(-4,4,-18);
+    }else if(map===2){
+      cam.position.set(Math.sin(t*0.12)*22,9.5,14+Math.cos(t*0.12)*14);
+      cam.lookAt(0,2,2);
+    }else if(map===1){
+      cam.position.set(Math.sin(t*0.10)*20,8.5,20+Math.cos(t*0.10)*10);
+      cam.lookAt(0,2,0);
+    }
+  }
+
+  // Target type label above enemy HP bar
+  const tt=$('snTargetTag');
+  if(tt){
+    if(on&&$('hpBar').style.display==='block'){
+      cam.getWorldDirection(ray.direction);ray.origin.copy(cam.position);
+      let found=null;
+      for(const z of [...Z,...A]){
+        if(!z.dead&&ray.distanceSqToPoint(tmp.set(z.position.x,1.4*z.scale.y,z.position.z))<.75){found=z;break;}
+      }
+      if(found){
+        let lbl='DÜŞMAN';
+        if(team)lbl=Z.includes(found)?'RAKİP ASKER':'TAKIM';
+        else if(found.scale.y>=1.9)lbl='★ BOSS';
+        else if(found.scale.y>=1.25)lbl='ZIRHLI';
+        else if(found.scale.y<=0.86)lbl='KOŞUCU';
+        else lbl='ZOMBİ';
+        tt.textContent=lbl;
+        tt.style.color=found.scale.y>=1.9?'#ff5544':found.scale.y>=1.25?'#ffbb44':'#ffd970';
+        tt.style.display='block';
+      }else tt.style.display='none';
+    }else tt.style.display='none';
+  }
+}
+
+// --- Approved Mockup Visual Details (Icons, Wing Title, Segmented Podium, Clean Left Stack) ---
+(()=>{
+  // Avatar crest SVG
+  const av=$('ava');
+  if(av){av.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 2L4 5v6.1c0 5.1 3.4 9.8 8 10.9 4.6-1.1 8-5.8 8-10.9V5l-8-3zm0 4.2c2.1 0 3.8 1.7 3.8 3.8 0 1.4-.7 2.6-1.8 3.3V15h-4v-1.7c-1.1-.7-1.8-1.9-1.8-3.3 0-2.1 1.7-3.8 3.8-3.8z"/></svg>';}
+
+  // Winged title emblem
+  const h1=$('top')?.querySelector('h1');
+  if(h1&&!h1.querySelector('.sn-wing')){
+    h1.innerHTML='<span class="sn-wing"></span>SON NÖBET<span class="sn-wing"></span>';
+  }
+
+  // Bottom nav icons
+  const navIcons={
+    nav_p:'<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>',
+    nav_w:'<svg viewBox="0 0 24 24"><path d="M21 7l-3-3-7 7-2-2-2 2 2 2-6 6 2 2 6-6 2 2 2-2-2-2 7-7z"/></svg>',
+    nav_s:'<svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.5-2-3.5-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3h-6l-.3 2.9a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.5L4.6 11a7.6 7.6 0 0 0 0 2l-2 1.5 2 3.5 2.4-1c.5.4 1.1.7 1.7 1L9 21h6l.3-2.9c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.5-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>',
+    nav_k:'<svg viewBox="0 0 24 24"><path d="M7 6h10a5 5 0 0 1 5 5v2a5 5 0 0 1-5 5l-2-2H9l-2 2a5 5 0 0 1-5-5v-2a5 5 0 0 1 5-5zm1 4v2H6v2h2v2h2v-2h2v-2h-2v-2H8zm9 1a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm-2 2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>'
+  };
+  for(const id in navIcons){
+    const b=$(id);
+    if(b&&!b.querySelector('svg'))b.innerHTML=navIcons[id]+`<span>${b.textContent}</span>`;
+  }
+
+  // Left panel cards: add crisp SVG icons & hide redundant 5th card so it matches the 4-card mockup
+  const cardIcons={
+    'GÖREVLER':'<svg viewBox="0 0 24 24"><path d="M9 3h6a2 2 0 0 1 2 2h2v16H5V5h2a2 2 0 0 1 2-2zm1 10.5l-2-2-1.4 1.4 3.4 3.4 6.4-6.4-1.4-1.4L10 13.5z"/></svg>',
+    'RÜTBE':'<svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5 3.5 9.2 8 10 4.5-.8 8-5 8-10V6l-8-4zm0 5l2.5 5H9.5L12 7z"/></svg>',
+    'BAŞARIMLAR':'<svg viewBox="0 0 24 24"><path d="M18 4h2v3c0 2.2-1.4 4-3.3 4.6A6 6 0 0 1 13 15.9V18h4v2H7v-2h4v-2.1A6 6 0 0 1 7.3 11.6C5.4 11 4 9.2 4 7V4h2V2h12v2z"/></svg>',
+    'SON SKORLAR':'<svg viewBox="0 0 24 24"><path d="M3 19h18v2H3v-2zm2-4l4-4 3 3 6-6 1.4 1.4L12 16.8l-3-3-2.6 2.6L5 15z"/></svg>'
+  };
+  function decorateLeftCards(){
+    const tp=$('tab_p');if(!tp)return;
+    [...tp.querySelectorAll('.mc')].forEach(c=>{
+      const b=c.querySelector('b');if(!b)return;
+      const key=b.textContent.trim().split('(')[0].trim();
+      if(key==='ARKADAŞLA OYNA'){c.style.display='none';return;}
+      if(!c.querySelector('.sn-ic')&&cardIcons[key]){
+        const ic=document.createElement('div');ic.className='sn-ic';ic.innerHTML=cardIcons[key];
+        c.prepend(ic);
+      }
+    });
+  }
+  const _origRenderCards=renderExtraMenuCards;
+  renderExtraMenuCards=function(){_origRenderCards();decorateLeftCards();};
+  decorateLeftCards();
+
+  // Upgrade 3D Podium with glowing segmented gold & cyan rings matching mockup
+  if(typeof _podiumGroup!=='undefined'){
+    for(let i=0;i<12;i++){
+      const a=i/12*Math.PI*2;
+      const seg=new T.Mesh(
+        new T.BoxGeometry(.34,.05,.09),
+        new T.MeshBasicMaterial({color:i%2?0x4ee8ff:0xf5c759,transparent:true,opacity:.85})
+      );
+      seg.position.set(Math.cos(a)*1.08,-.97,-3.7+Math.sin(a)*1.08);
+      seg.rotation.y=-a+Math.PI/2;
+      _podiumGroup.add(seg);
+    }
+  }
+})();
+
+
+// ===== MOVED OUTSIDE finalSuiteTick (RUNS ONCE!) =====
   
 // --- Fix 1: Bulletproof 3D Weapon Preview in Cephanelik ---
 (()=>{
@@ -2627,33 +2757,6 @@ function finalSuiteTick(){
   }
 
   // Supply Crate button in Ana Üs (right under side controls)
-  const crateBtn=document.createElement('button');
-  crateBtn.id='snCrateBtn';crateBtn.textContent='📦 İkmal Sandığı (100 Altın)';
-  crateBtn.onclick=()=>{
-    const coins=xp/10|0;
-    if(coins<100){showAchToast('En az 100 altın (1000 XP) gerekli!');return;}
-    xp=Math.max(0,xp-1000);
-    const roll=R();
-    let title='İKMAL SANDIĞI',txt='';
-    if(roll<0.45){
-      const skList=['gold','neon','snow','carb'];
-      const sk=skList[R()*skList.length|0];
-      const skName=SKINS.find(x=>x.id===sk)?.n||sk;
-      wSkins[fav]=sk;try{localStorage.setItem('sn_skins',JSON.stringify(wSkins));}catch(e){}
-      applyAllSkins();
-      txt=`${W[fav].n} için "${skName}" kaplaması kuşanıldı!`;
-    }else if(roll<0.8){
-      const bonus=400+((R()*4)|0)*150;xp+=bonus;
-      txt=`Büyük XP Ödülü: +${bonus} XP!`;
-    }else{
-      const bonus=1500;xp+=bonus;
-      txt=`EFSANEVİ ÇIKIŞ! +${bonus} XP kazandın!`;
-    }
-    try{localStorage.setItem('xp',xp);}catch(e){}
-    level();sndDing(1046,.28,.16);
-    $('snCpTitle').textContent=title;$('snCpTxt').textContent=txt;$('snCratePop').style.display='block';
-  };
-  if($('side'))$('side').insertBefore(crateBtn,$('chip'));
 
   // Settings UI: Crosshair shape/color + NVG toggle
   if(ts){
@@ -3680,121 +3783,378 @@ function finalSuiteTick(){
   requestAnimationFrame(menuBoostTick);
 })();
 
-requestAnimationFrame(finalSuiteTick);
-  const t=performance.now()*0.001;
-  if(((Math.floor(t*60))&15)===0)updateLobbySynth();
 
-  if(!on&&!editing&&$('menu').style.display!=='none'){
-    // Show Quick Replay after a match ends
-    if(_qReBtn){
-      const ended=$('go').textContent==='Tekrar oyna';
-      _qReBtn.style.display=ended?'block':'none';
-    }
-    // Apply 360° manual drag rotation on top of gentle idle motion
-    if(hero&&hero.visible){
-      hero.rotation.y=0.35+_heroDragYaw+Math.sin(t*0.45)*0.1;
-    }
-    if(pv&&pv.visible){
-      pv.rotation.y=Math.PI/2+_pvDragYaw+Math.sin(t*0.5)*0.22;
-    }
-    // Cinematic slow background camera orbit per map
-    if(map===0){
-      cam.position.set(Math.sin(t*0.11)*18,7.5+Math.sin(t*0.17)*1.2,24+Math.cos(t*0.11)*8);
-      cam.lookAt(-4,4,-18);
-    }else if(map===2){
-      cam.position.set(Math.sin(t*0.12)*22,9.5,14+Math.cos(t*0.12)*14);
-      cam.lookAt(0,2,2);
-    }else if(map===1){
-      cam.position.set(Math.sin(t*0.10)*20,8.5,20+Math.cos(t*0.10)*10);
-      cam.lookAt(0,2,0);
-    }
-  }
-
-  // Target type label above enemy HP bar
-  const tt=$('snTargetTag');
-  if(tt){
-    if(on&&$('hpBar').style.display==='block'){
-      cam.getWorldDirection(ray.direction);ray.origin.copy(cam.position);
-      let found=null;
-      for(const z of [...Z,...A]){
-        if(!z.dead&&ray.distanceSqToPoint(tmp.set(z.position.x,1.4*z.scale.y,z.position.z))<.75){found=z;break;}
-      }
-      if(found){
-        let lbl='DÜŞMAN';
-        if(team)lbl=Z.includes(found)?'RAKİP ASKER':'TAKIM';
-        else if(found.scale.y>=1.9)lbl='★ BOSS';
-        else if(found.scale.y>=1.25)lbl='ZIRHLI';
-        else if(found.scale.y<=0.86)lbl='KOŞUCU';
-        else lbl='ZOMBİ';
-        tt.textContent=lbl;
-        tt.style.color=found.scale.y>=1.9?'#ff5544':found.scale.y>=1.25?'#ffbb44':'#ffd970';
-        tt.style.display='block';
-      }else tt.style.display='none';
-    }else tt.style.display='none';
-  }
-}
-
-// --- Approved Mockup Visual Details (Icons, Wing Title, Segmented Podium, Clean Left Stack) ---
+// ===== 5-FEATURE UPGRADE PACK (Buddy, Sniper/Melee Modes, Inspect, Breakables, Weather) =====
 (()=>{
-  // Avatar crest SVG
-  const av=$('ava');
-  if(av){av.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 2L4 5v6.1c0 5.1 3.4 9.8 8 10.9 4.6-1.1 8-5.8 8-10.9V5l-8-3zm0 4.2c2.1 0 3.8 1.7 3.8 3.8 0 1.4-.7 2.6-1.8 3.3V15h-4v-1.7c-1.1-.7-1.8-1.9-1.8-3.3 0-2.1 1.7-3.8 3.8-3.8z"/></svg>';}
+  // 1) INSPECT BUTTON & ANIMATION
+  let _insT=0, _insDur=1.35;
+  function startInspect(){
+    if(!on||zoom||rel>0)return;
+    _insT=_insDur;
+    if(typeof sfx==='function')sfx(620,.04,.06);
+  }
+  const _insBtn=$('snInspectBtn');
+  if(_insBtn)_insBtn.onclick=e=>{e.stopPropagation();startInspect();};
+  addEventListener('keydown',e=>{
+    if(e.code==='KeyF'&&!e.repeat&&on)startInspect();
+  });
 
-  // Winged title emblem
-  const h1=$('top')?.querySelector('h1');
-  if(h1&&!h1.querySelector('.sn-wing')){
-    h1.innerHTML='<span class="sn-wing"></span>SON NÖBET<span class="sn-wing"></span>';
+  // 2) SPECIAL MODES: KESKİN NİŞANCI (7) & YAKIN DÖVÜŞ (8)
+  let _specMode=0; // 0=normal, 7=sniper one-shot, 8=melee only
+  let _origDmgSave=null, _origRngSave=null;
+  const modeSel=$('mode'), modesDiv=$('modes');
+  function addModeOption(val, label, icon){
+    if(modeSel&&!modeSel.querySelector(`option[value="${val}"]`)){
+      const o=document.createElement('option');o.value=String(val);o.textContent=label;modeSel.appendChild(o);
+    }
+    if(modesDiv&&![...modesDiv.children].some(b=>b.textContent.includes(label))){
+      const b=document.createElement('button');
+      b.textContent=`${icon} ${label}`;
+      b.onclick=()=>{
+        $('mode').value=String(val);
+        [...modesDiv.children].forEach(q=>q.className=q===b?'sel':'');
+        hp=0;$('go').textContent='Oyna';
+        if(typeof chip==='function')chip();
+      };
+      modesDiv.appendChild(b);
+    }
+  }
+  addModeOption(7,'Keskin Nişancı','🎯');
+  addModeOption(8,'Yakın Dövüş','🔪');
+
+  const _origChipSp=chip;
+  chip=function(){
+    const mv=String($('mode').value);
+    if(mv==='7'){ $('chip').textContent='Keskin Nişancı · '+MAPS[map].n+' ▾'; return; }
+    if(mv==='8'){ $('chip').textContent='Yakın Dövüş · '+MAPS[map].n+' ▾'; return; }
+    _origChipSp();
+  };
+
+  const _origEquipSp=equip;
+  equip=function(i){
+    if(on&&_specMode===7&&i!==5)return _origEquipSp(5);
+    if(on&&_specMode===8&&i!==0)return _origEquipSp(0);
+    return _origEquipSp(i);
+  };
+
+  // 3) WEATHER SELECTOR & LIGHTWEIGHT PARTICLES
+  const WEATHERS=[
+    {id:'clear',n:'☀ Açık'},
+    {id:'rain',n:'🌧 Yağmur'},
+    {id:'fog',n:'🌫 Sis'},
+    {id:'sand',n:'🏜 Kum Fırtınası'}
+  ];
+  let _weather='clear';
+  try{_weather=localStorage.getItem('sn_weather')||'clear';}catch(e){}
+  const _pick=$('pick');
+  if(_pick&&!$('snWeatherRow')){
+    const lbl=document.createElement('b');lbl.textContent='HAVA DURUMU';lbl.style.display='block';lbl.style.marginTop='8px';
+    const row=document.createElement('div');row.id='snWeatherRow';
+    WEATHERS.forEach(wt=>{
+      const b=document.createElement('button');b.textContent=wt.n;b.className=_weather===wt.id?'sel':'';
+      b.onclick=()=>{
+        _weather=wt.id;
+        try{localStorage.setItem('sn_weather',_weather);}catch(e){}
+        [...row.children].forEach(x=>x.classList.remove('sel'));
+        b.classList.add('sel');
+        applyWeather();
+      };
+      row.appendChild(b);
+    });
+    const pok=$('pok');
+    if(pok){_pick.insertBefore(lbl,pok);_pick.insertBefore(row,pok);}
+    else{_pick.appendChild(lbl);_pick.appendChild(row);}
   }
 
-  // Bottom nav icons
-  const navIcons={
-    nav_p:'<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>',
-    nav_w:'<svg viewBox="0 0 24 24"><path d="M21 7l-3-3-7 7-2-2-2 2 2 2-6 6 2 2 6-6 2 2 2-2-2-2 7-7z"/></svg>',
-    nav_s:'<svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.5-2-3.5-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3h-6l-.3 2.9a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.5L4.6 11a7.6 7.6 0 0 0 0 2l-2 1.5 2 3.5 2.4-1c.5.4 1.1.7 1.7 1L9 21h6l.3-2.9c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.5-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>',
-    nav_k:'<svg viewBox="0 0 24 24"><path d="M7 6h10a5 5 0 0 1 5 5v2a5 5 0 0 1-5 5l-2-2H9l-2 2a5 5 0 0 1-5-5v-2a5 5 0 0 1 5-5zm1 4v2H6v2h2v2h2v-2h2v-2h-2v-2H8zm9 1a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm-2 2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>'
-  };
-  for(const id in navIcons){
-    const b=$(id);
-    if(b&&!b.querySelector('svg'))b.innerHTML=navIcons[id]+`<span>${b.textContent}</span>`;
+  const _wCount=220;
+  const _wPos=new Float32Array(_wCount*3);
+  for(let i=0;i<_wCount;i++){
+    _wPos[i*3]=(R()-.5)*46;
+    _wPos[i*3+1]=R()*16;
+    _wPos[i*3+2]=(R()-.5)*46;
   }
+  const _wGeo=new T.BufferGeometry();
+  _wGeo.setAttribute('position',new T.BufferAttribute(_wPos,3));
+  const _wMat=new T.PointsMaterial({color:0xb8d8ff,size:.18,transparent:true,opacity:.6,depthWrite:false});
+  const _wPts=new T.Points(_wGeo,_wMat);
+  _wPts.visible=false;
+  sc.add(_wPts);
 
-  // Left panel cards: add crisp SVG icons & hide redundant 5th card so it matches the 4-card mockup
-  const cardIcons={
-    'GÖREVLER':'<svg viewBox="0 0 24 24"><path d="M9 3h6a2 2 0 0 1 2 2h2v16H5V5h2a2 2 0 0 1 2-2zm1 10.5l-2-2-1.4 1.4 3.4 3.4 6.4-6.4-1.4-1.4L10 13.5z"/></svg>',
-    'RÜTBE':'<svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5 3.5 9.2 8 10 4.5-.8 8-5 8-10V6l-8-4zm0 5l2.5 5H9.5L12 7z"/></svg>',
-    'BAŞARIMLAR':'<svg viewBox="0 0 24 24"><path d="M18 4h2v3c0 2.2-1.4 4-3.3 4.6A6 6 0 0 1 13 15.9V18h4v2H7v-2h4v-2.1A6 6 0 0 1 7.3 11.6C5.4 11 4 9.2 4 7V4h2V2h12v2z"/></svg>',
-    'SON SKORLAR':'<svg viewBox="0 0 24 24"><path d="M3 19h18v2H3v-2zm2-4l4-4 3 3 6-6 1.4 1.4L12 16.8l-3-3-2.6 2.6L5 15z"/></svg>'
-  };
-  function decorateLeftCards(){
-    const tp=$('tab_p');if(!tp)return;
-    [...tp.querySelectorAll('.mc')].forEach(c=>{
-      const b=c.querySelector('b');if(!b)return;
-      const key=b.textContent.trim().split('(')[0].trim();
-      if(key==='ARKADAŞLA OYNA'){c.style.display='none';return;}
-      if(!c.querySelector('.sn-ic')&&cardIcons[key]){
-        const ic=document.createElement('div');ic.className='sn-ic';ic.innerHTML=cardIcons[key];
-        c.prepend(ic);
+  function applyWeather(){
+    if(!sc.fog)return;
+    if(_weather==='rain'){
+      sc.fog.color.setHex(0x4a5d73);sc.fog.near=10;sc.fog.far=85;
+      _wMat.color.setHex(0xa8d4ff);_wMat.size=.22;_wMat.opacity=.68;_wPts.visible=true;
+    }else if(_weather==='fog'){
+      sc.fog.color.setHex(0x8899aa);sc.fog.near=5;sc.fog.far=48;
+      _wPts.visible=false;
+    }else if(_weather==='sand'){
+      sc.fog.color.setHex(0xb88f5a);sc.fog.near=6;sc.fog.far=58;
+      _wMat.color.setHex(0xe5b97d);_wMat.size=.30;_wMat.opacity=.52;_wPts.visible=true;
+    }else{
+      _wPts.visible=false;
+      sc.fog.near=22;sc.fog.far=230;
+    }
+  }
+  const _origSetMapW=setMap;
+  setMap=function(i){_origSetMapW(i);applyWeather();buildBreakables();};
+
+  // 4) BREAKABLE GLASS & WOODEN CRATES
+  let _brkGroup=new T.Group(), breakables=[], _shards=[];
+  sc.add(_brkGroup);
+  const _shardGeo=new T.BoxGeometry(.16,.16,.16);
+  const _glassMat=new T.MeshStandardMaterial({color:0x7fd8ff,transparent:true,opacity:.48,roughness:.1,metalness:.3});
+  const _woodMat=new T.MeshStandardMaterial({color:0x8c5a30,roughness:.85,metalness:.05});
+  const _frameMat=std({color:0x2b3340,metalness:.8,roughness:.35});
+
+  function clearBreakables(){
+    sc.remove(_brkGroup);_brkGroup=new T.Group();sc.add(_brkGroup);breakables=[];
+  }
+  function buildBreakables(){
+    clearBreakables();
+    const spots=[
+      [-7,6,'glass'],[7,6,'glass'],[-11,-5,'wood'],[11,-5,'wood'],
+      [-4,-12,'glass'],[4,-12,'wood'],[0,14,'wood'],[-13,12,'wood']
+    ];
+    spots.forEach(([x,z,t])=>{
+      const p=V(x,0,z);if(typeof block==='function')block(p,.9);
+      const g=new T.Group();g.position.set(p.x,0,p.z);
+      let m;
+      if(t==='glass'){
+        m=new T.Mesh(new T.BoxGeometry(2.2,1.6,.12),_glassMat.clone());
+        m.position.y=1.1;g.add(m);
+        const fTop=new T.Mesh(new T.BoxGeometry(2.3,.1,.16),_frameMat);fTop.position.y=1.95;g.add(fTop);
+        const fBot=new T.Mesh(new T.BoxGeometry(2.3,.35,.16),_frameMat);fBot.position.y=.18;g.add(fBot);
+      }else{
+        m=new T.Mesh(new T.BoxGeometry(1.3,1.25,1.3),_woodMat.clone());
+        m.position.y=.62;g.add(m);
       }
+      _brkGroup.add(g);
+      breakables.push({type:t,mesh:m,group:g,hp:t==='glass'?15:35,maxHp:t==='glass'?15:35,dead:false});
     });
   }
-  const _origRenderCards=renderExtraMenuCards;
-  renderExtraMenuCards=function(){_origRenderCards();decorateLeftCards();};
-  decorateLeftCards();
-
-  // Upgrade 3D Podium with glowing segmented gold & cyan rings matching mockup
-  if(typeof _podiumGroup!=='undefined'){
-    for(let i=0;i<12;i++){
-      const a=i/12*Math.PI*2;
-      const seg=new T.Mesh(
-        new T.BoxGeometry(.34,.05,.09),
-        new T.MeshBasicMaterial({color:i%2?0x4ee8ff:0xf5c759,transparent:true,opacity:.85})
-      );
-      seg.position.set(Math.cos(a)*1.08,-.97,-3.7+Math.sin(a)*1.08);
-      seg.rotation.y=-a+Math.PI/2;
-      _podiumGroup.add(seg);
+  function spawnShards(pos, type){
+    const mat=type==='glass'?_glassMat:_woodMat;
+    for(let i=0;i<10;i++){
+      const s=new T.Mesh(_shardGeo,mat);
+      s.position.set(pos.x+(R()-.5)*.9,pos.y+(R()-.5)*.7,pos.z+(R()-.5)*.9);
+      s.scale.set(.6+R()*.8,.4+R()*.7,.6+R()*.8);
+      sc.add(s);
+      _shards.push({m:s,vx:(R()-.5)*6,vy:1.8+R()*4.5,vz:(R()-.5)*6,life:1.1});
+    }
+    if(typeof sfx==='function')sfx(type==='glass'?2400:420,.14,.18);
+  }
+  function checkBreakableHit(){
+    if(!on||!breakables.length)return;
+    const w=W[cur];const maxD=w.b?55:3.4;
+    const dir=V(0,0,-1).applyQuaternion(cam.quaternion);
+    const o=cam.position;
+    let hit=null, bestT=maxD;
+    for(const b of breakables){
+      if(b.dead)continue;
+      const bp=b.group.position;
+      const cx=bp.x, cy=b.type==='glass'?1.1:.65, cz=bp.z;
+      const dx=cx-o.x, dy=cy-o.y, dz=cz-o.z;
+      const proj=dx*dir.x+dy*dir.y+dz*dir.z;
+      if(proj<0||proj>bestT)continue;
+      const px=o.x+dir.x*proj-cx, py=o.y+dir.y*proj-cy, pz=o.z+dir.z*proj-cz;
+      const rad=b.type==='glass'?1.2:.95;
+      if(px*px+py*py+pz*pz<rad*rad){bestT=proj;hit=b;}
+    }
+    if(hit){
+      hit.hp-=(w.d||4)*8;
+      hit.mesh.material.opacity=hit.type==='glass'?Math.max(.18,hit.hp/hit.maxHp*.48):1;
+      if(hit.type==='wood'&&hit.hp<hit.maxHp*.6)hit.mesh.material.color.setHex(0x5c381d);
+      if(hit.hp<=0){
+        hit.dead=true;hit.group.visible=false;
+        spawnShards(V(hit.group.position.x,1,hit.group.position.z),hit.type);
+      }
     }
   }
+
+  // Hook shoot() to cancel inspect & check breakables
+  const _origShootN5=shoot;
+  shoot=function(){
+    _insT=0;
+    checkBreakableHit();
+    return _origShootN5();
+  };
+
+  // 5) BOT YOLDAŞ (Tactical Friendly Soldier)
+  let _buddy=null, _bCd=0, _bBeam=null;
+  const _bHud=$('snBuddyHud'), _bFill=$('snBuddyFill');
+  function removeBuddy(){
+    if(_buddy){sc.remove(_buddy);_buddy=null;}
+    if(_bBeam){sc.remove(_bBeam);_bBeam=null;}
+    if(_bHud)_bHud.style.display='none';
+  }
+  function spawnBuddy(){
+    removeBuddy();
+    const mv=String($('mode').value);
+    if(mv!=='0'&&mv!=='1'&&mv!=='6'&&mv!=='7'&&mv!=='8')return;
+    const g=new T.Group();
+    const armor=std({color:0x1f5f7a,roughness:.45,metalness:.35});
+    const darkG=std({color:0x18222e,roughness:.6,metalness:.3});
+    const visor=new T.MeshBasicMaterial({color:0x4ee8ff});
+    // Torso, head, visor, legs, rifle
+    add(C(.29,.22,.72,8),armor,0,1.18,0,g);
+    add(S(.21),darkG,0,1.76,0,g);
+    add(box,visor,0,1.77,.19,g).scale.set(.26,.07,.05);
+    add(C(.09,.08,.62,6),darkG,-.12,.38,0,g);
+    add(C(.09,.08,.62,6),darkG,.12,.38,0,g);
+    const rf=add(box,std({color:0x2c3440,metalness:.85}),.28,1.25,.28,g);rf.scale.set(.08,.1,.62);
+    // Ground cyan ring
+    const ring=new T.Mesh(new T.RingGeometry(.48,.62,20),new T.MeshBasicMaterial({color:0x4ee8ff,transparent:true,opacity:.6,side:T.DoubleSide,depthWrite:false}));
+    ring.rotation.x=-Math.PI/2;ring.position.y=.05;g.add(ring);
+    // Name sprite
+    const bc=document.createElement('canvas');bc.width=128;bc.height=36;
+    const bg=bc.getContext('2d');
+    bg.fillStyle='rgba(8,26,42,.82)';bg.fillRect(4,4,120,28);
+    bg.strokeStyle='#4ee8ff';bg.lineWidth=2;bg.strokeRect(4,4,120,28);
+    bg.fillStyle='#c4f7ff';bg.font='800 17px system-ui';bg.textAlign='center';bg.textBaseline='middle';
+    bg.fillText('YOLDAŞ',64,19);
+    const sprB=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(bc),transparent:true,depthTest:false}));
+    sprB.position.set(0,2.3,0);sprB.scale.set(1.25,.35,1);g.add(sprB);
+    g.position.set(cam.position.x+2.4,0,cam.position.z+1.2);
+    if(typeof block==='function')block(g.position,.6);
+    g.userData={hp:100,retreat:0};
+    sc.add(g);_buddy=g;
+    if(_bHud)_bHud.style.display='flex';
+  }
+
+  // Hook start() to handle Sniper/Melee special modes, Breakables, Weather, Buddy
+  const _origStartN5=start;
+  start=function(){
+    // Restore previous weapon tweaks if any
+    if(_origDmgSave!==null){W[5].d=_origDmgSave;W[5].rl=2.5;_origDmgSave=null;}
+    if(_origRngSave!==null){W[0].d=_origRngSave.d;W[0].range=_origRngSave.r;_origRngSave=null;}
+    const mv=String($('mode').value);
+    if(mv==='7'||mv==='8'){
+      _specMode=+mv;
+      $('mode').value='0';
+      _origStartN5();
+      $('mode').value=mv;
+      if(_specMode===7){
+        _origDmgSave=W[5].d;W[5].d=999;W[5].rl=1.8;equip(5);
+        if(typeof announce==='function')announce('TEK ATIŞ KESKİN NİŞANCI!',true);
+      }else{
+        _origRngSave={d:W[0].d,r:W[0].range};W[0].d=14;W[0].range=3.8;equip(0);
+        if(typeof announce==='function')announce('SADECE YAKIN DÖVÜŞ!',true);
+      }
+    }else{
+      _specMode=0;
+      _origStartN5();
+    }
+    buildBreakables();
+    applyWeather();
+    spawnBuddy();
+  };
+
+  // Single lightweight tick for all 5 features
+  let _n5Last=performance.now();
+  function new5Tick(now){
+    requestAnimationFrame(new5Tick);
+    const dt=Math.min((now-_n5Last)/1000||0,.05);_n5Last=now;
+
+    // Show/hide inspect button only during active play
+    if(_insBtn)_insBtn.style.display=on?'grid':'none';
+
+    // Gun Inspect animation
+    if(_insT>0){
+      _insT=Math.max(0,_insT-dt);
+      const p=1-_insT/_insDur;
+      const env=Math.sin(p*Math.PI);
+      gun.rotation.z+=env*.55;
+      gun.rotation.y+=Math.sin(p*Math.PI*2)*.28;
+      gun.rotation.x+=env*.18;
+      gun.position.y+=env*.06;
+    }
+
+    // Breakable shards physics
+    for(let i=_shards.length-1;i>=0;i--){
+      const s=_shards[i];s.life-=dt;
+      s.vy-=13*dt;
+      s.m.position.x+=s.vx*dt;s.m.position.y+=s.vy*dt;s.m.position.z+=s.vz*dt;
+      if(s.m.position.y<.08){s.m.position.y=.08;s.vy*=-.25;s.vx*=.6;s.vz*=.6;}
+      s.m.rotation.x+=4*dt;s.m.rotation.z+=3*dt;
+      if(s.life<=0){sc.remove(s.m);_shards.splice(i,1);}
+    }
+
+    // Weather particles (skip if Armory tab active to keep mobile silky smooth)
+    const inArm=(typeof tab!=='undefined'&&tab==='w');
+    if(_wPts.visible&&!inArm){
+      const arr=_wGeo.attributes.position.array;
+      const px=cam.position.x, pz=cam.position.z;
+      for(let i=0;i<_wCount;i++){
+        const k=i*3;
+        if(_weather==='rain'){
+          arr[k+1]-=22*dt;
+          arr[k]+=1.2*dt;
+          if(arr[k+1]<0){arr[k+1]=15;arr[k]=px+(R()-.5)*42;arr[k+2]=pz+(R()-.5)*42;}
+        }else if(_weather==='sand'){
+          arr[k]+=11*dt;
+          arr[k+2]+=3*dt;
+          if(arr[k]-px>23){arr[k]=px-23;arr[k+2]=pz+(R()-.5)*42;arr[k+1]=R()*9;}
+        }
+      }
+      _wGeo.attributes.position.needsUpdate=true;
+    }else if(inArm&&_wPts.visible){
+      _wPts.visible=false;
+    }
+
+    // Bot Yoldaş AI
+    if(on&&_buddy){
+      const bu=_buddy.userData;
+      // Find closest alive zombie
+      let tgt=null, bd=999;
+      for(const z of Z){
+        if(z.dead)continue;
+        const d=_buddy.position.distanceTo(z.position);
+        if(d<bd){bd=d;tgt=z;}
+      }
+      // Take light damage if zombie is very close
+      if(tgt&&bd<1.8){bu.hp=Math.max(0,bu.hp-14*dt);if(bu.hp<30)bu.retreat=3;}
+      else if(bu.hp<100){bu.hp=Math.min(100,bu.hp+5*dt);}
+      if(_bFill)_bFill.style.width=Math.round(bu.hp)+'%';
+
+      let tx=cam.position.x+2.6, tz=cam.position.z+1.4;
+      if(bu.retreat>0){
+        bu.retreat-=dt;
+        if(tgt){tx=_buddy.position.x+(_buddy.position.x-tgt.position.x)*2;tz=_buddy.position.z+(_buddy.position.z-tgt.position.z)*2;}
+      }
+      const dx=tx-_buddy.position.x, dz=tz-_buddy.position.z;
+      const dist=Math.hypot(dx,dz);
+      if(dist>2.2){
+        const spd=(bu.retreat>0?5.2:3.9)*dt;
+        _buddy.position.x+=(dx/dist)*spd;
+        _buddy.position.z+=(dz/dist)*spd;
+        if(typeof block==='function')block(_buddy.position,.5);
+      }
+      if(tgt&&bd<28){
+        _buddy.lookAt(tgt.position.x,_buddy.position.y,tgt.position.z);
+        _bCd-=dt;
+        if(_bCd<=0){
+          _bCd=.68;
+          // Draw tracer beam
+          if(_bBeam)sc.remove(_bBeam);
+          const bGeo=new T.BufferGeometry().setFromPoints([
+            V(_buddy.position.x,1.3,_buddy.position.z),
+            V(tgt.position.x,1.3,tgt.position.z)
+          ]);
+          _bBeam=new T.Line(bGeo,new T.LineBasicMaterial({color:0x4ee8ff,transparent:true,opacity:.85}));
+          sc.add(_bBeam);
+          setTimeout(()=>{if(_bBeam){sc.remove(_bBeam);_bBeam=null;}},70);
+          tgt.hp=(tgt.hp||6)-2.4;
+          if(tgt.hp<=0&&typeof kill==='function')kill(tgt,false);
+        }
+      }
+    }else if(!on&&_buddy){
+      removeBuddy();
+    }
+  }
+  requestAnimationFrame(new5Tick);
 })();
+
 
 requestAnimationFrame(finalSuiteTick);
 requestAnimationFrame(lobbyTick);
