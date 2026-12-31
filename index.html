@@ -5072,6 +5072,468 @@ function finalSuiteTick(){
 })();
 
 
+
+// ===== snHeroHandPack: Vibrant Tactical Camo + Articulated FPS Hands & Trigger Finger =====
+(()=>{
+  // 1) Crisp, vibrant procedural tactical camo texture (256px, generated once)
+  function mkVibrantCamo(pal){
+    const c=document.createElement('canvas');c.width=c.height=256;
+    const g=c.getContext('2d');
+    g.fillStyle=pal[0];g.fillRect(0,0,256,256);
+    // Bold organic multicam patches
+    for(let i=0;i<150;i++){
+      g.fillStyle=pal[1+(i%4)];
+      g.beginPath();
+      const x=Math.random()*256, y=Math.random()*256;
+      const rw=10+Math.random()*26, rh=6+Math.random()*16;
+      g.ellipse(x,y,rw,rh,Math.random()*Math.PI,0,Math.PI*2);
+      g.fill();
+    }
+    // Crisp digital tactical micro-blocks for high readability in light
+    for(let i=0;i<90;i++){
+      g.fillStyle=pal[2+(i%3)];
+      const s=4+((Math.random()*3|0)*4);
+      g.fillRect(((Math.random()*64)|0)*4,((Math.random()*64)|0)*4,s,s*0.6);
+    }
+    // Subtle fabric weave lines
+    g.fillStyle='rgba(255,255,255,0.035)';
+    for(let y=0;y<256;y+=4)g.fillRect(0,y,256,1);
+    const t=new T.CanvasTexture(c);
+    t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2);
+    return t;
+  }
+
+  const _heroCamo=mkVibrantCamo(['#38593a','#527d47','#a88f54','#203025','#6e9658']);
+  const _mSleeve =new T.MeshStandardMaterial({map:_heroCamo,color:0xffffff,roughness:0.78,metalness:0.06});
+  const _mGlove  =new T.MeshStandardMaterial({color:0x23262d,roughness:0.72,metalness:0.18});
+  const _mKnuckle=new T.MeshStandardMaterial({color:0x3e4552,roughness:0.42,metalness:0.65});
+  const _mSkin   =new T.MeshStandardMaterial({color:0xd8a782,roughness:0.62,metalness:0.04});
+  const _mNail   =new T.MeshStandardMaterial({color:0xebd0bb,roughness:0.35,metalness:0.05});
+  const _mGoldPat=new T.MeshStandardMaterial({color:0xf2c14e,emissive:0x5e4108,emissiveIntensity:0.35,metalness:0.75,roughness:0.28});
+
+  // Upgrade lobby hero character camo & vest richness
+  if(typeof hero!=='undefined'&&hero){
+    let idx=0;
+    hero.traverse(o=>{
+      if(!o.isMesh||!o.material)return;
+      if(o.material.map){
+        o.material.map=_heroCamo;
+        o.material.color.setHex(0xffffff);
+        o.material.roughness=0.72;
+        o.material.needsUpdate=true;
+      }
+    });
+    // Add crisp gold shoulder patch & tactical chest highlight strip on hero core
+    if(hero.core){
+      const patch=new T.Mesh(new T.BoxGeometry(0.05,0.09,0.09),_mGoldPat);
+      patch.position.set(0.28,1.38,0.02);hero.core.add(patch);
+      const patchL=patch.clone();patchL.position.x=-0.28;hero.core.add(patchL);
+    }
+  }
+
+  // Also upgrade in-match allied & enemy soldiers slightly with crisp camo contrast
+  const _origModel=typeof model==='function'?model:null;
+  if(_origModel){
+    const _foeCamo=mkVibrantCamo(['#4f2d2a','#783f35','#291d1d','#9e6246','#3d2420']);
+    model=function(t){
+      const g=_origModel(t);
+      const cm=t?_foeCamo:_heroCamo;
+      g.traverse(o=>{
+        if(o.isMesh&&o.material&&o.material.map){
+          o.material.map=cm;
+          o.material.color.setHex(0xffffff);
+          o.material.needsUpdate=true;
+        }
+      });
+      return g;
+    };
+  }
+
+  // 2) Articulated First-Person Hands & Visible Fingers (Trigger Finger!)
+  if(typeof gun==='undefined'||!gun)return;
+
+  const bx=new T.BoxGeometry(1,1,1);
+  function partH(parent,mat,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
+    const m=new T.Mesh(bx,mat);
+    m.position.set(x,y,z);m.scale.set(sx,sy,sz);
+    if(rx||ry||rz)m.rotation.set(rx,ry,rz);
+    parent.add(m);return m;
+  }
+
+  // Helper: build an articulated finger (proximal + distal tip + nail)
+  function mkFinger(parent,x,y,z,len,rad,rx,ry,rz,glovedTip=false){
+    const fg=new T.Group();fg.position.set(x,y,z);fg.rotation.set(rx,ry,rz);
+    partH(fg,_mSkin,0,0,-len*0.30,rad*2,rad*1.85,len*0.62);
+    const tip=new T.Group();tip.position.set(0,0,-len*0.6);tip.rotation.x=-0.38;
+    partH(tip,glovedTip?_mGlove:_mSkin,0,0,-len*0.24,rad*1.85,rad*1.7,len*0.5);
+    if(!glovedTip)partH(tip,_mNail,0,rad*0.85,-len*0.38,rad*1.15,rad*0.35,len*0.2);
+    fg.add(tip);
+    parent.add(fg);
+    return fg;
+  }
+
+  const handsRoot=new T.Group();
+  handsRoot.name='snFpsHands';
+  gun.add(handsRoot);
+
+  // --- RIGHT HAND (Trigger Hand) ---
+  const rHand=new T.Group();
+  // Palm / fingerless glove body
+  partH(rHand,_mGlove,0.036,-0.088,0.028,0.044,0.088,0.072,0.18,0.08,0);
+  // Knuckle guard bar
+  partH(rHand,_mKnuckle,0.056,-0.058,0.008,0.016,0.056,0.058,0.18,0,0);
+  // Wrist strap & vibrant camo sleeve going to bottom-right
+  partH(rHand,_mGlove,0.052,-0.125,0.095,0.064,0.058,0.052,0.32,-0.18,0);
+  partH(rHand,_mSleeve,0.082,-0.195,0.225,0.086,0.082,0.28,0.36,-0.22,0);
+
+  // Thumb wrapped along left/top side of grip
+  mkFinger(rHand,-0.006,-0.058,0.026,0.058,0.010,0.25,-0.55,0.2);
+  // Middle, Ring, Pinky fingers curled cleanly around front of grip!
+  mkFinger(rHand,0.024,-0.095,-0.006,0.062,0.010,0.15,0.85,0);
+  mkFinger(rHand,0.024,-0.116,-0.002,0.058,0.0095,0.15,0.88,0);
+  mkFinger(rHand,0.024,-0.136,0.004,0.049,0.0085,0.15,0.92,0);
+
+  // TRIGGER FINGER (distinct, extended forward clearly inside trigger guard!)
+  const _trigFinger=mkFinger(rHand,0.042,-0.052,-0.028,0.082,0.0095,-0.06,0.32,0);
+  handsRoot.add(rHand);
+
+  // --- LEFT HAND (Support Hand cradling forend / handguard) ---
+  const lHand=new T.Group();
+  // Palm under handguard
+  partH(lHand,_mGlove,-0.018,-0.052,-0.285,0.064,0.036,0.072,0.12,-0.18,0);
+  partH(lHand,_mKnuckle,-0.046,-0.036,-0.285,0.018,0.032,0.064,0.12,-0.18,0);
+  // Left wrist & vibrant camo forearm angled from bottom-left
+  partH(lHand,_mGlove,-0.065,-0.088,-0.21,0.058,0.052,0.068,0.28,0.48,0);
+  partH(lHand,_mSleeve,-0.145,-0.158,-0.08,0.084,0.080,0.30,0.32,0.52,0);
+  // 4 fingers curling up the right/front side of the handguard
+  mkFinger(lHand,0.016,-0.036,-0.258,0.052,0.0095,-1.15,-0.25,0);
+  mkFinger(lHand,0.018,-0.036,-0.278,0.056,0.010,-1.15,-0.25,0);
+  mkFinger(lHand,0.018,-0.036,-0.298,0.054,0.0095,-1.15,-0.25,0);
+  mkFinger(lHand,0.016,-0.036,-0.317,0.046,0.0085,-1.15,-0.25,0);
+  // Left thumb braced along the left side rail
+  mkFinger(lHand,-0.042,-0.012,-0.292,0.056,0.010,0.08,-0.18,0);
+  handsRoot.add(lHand);
+
+  // Per-weapon exact hand placement so grips & trigger finger always line up cleanly
+  const HAND_POS={
+    0:{r:[0.0,0.065,0.04], l:null},            // Bıçak / Balta / Karambit
+    1:{r:[0.0,0.0,0.01],   l:[-0.01,-0.05,0.19]}, // Tabanca (two-hand teacup/thumbs-forward feel)
+    2:{r:[0.0,0.01,-0.01], l:[0.0,0.02,0.06]}, // SMG / P90
+    3:{r:[0.0,0.01,0.01],  l:[0.0,0.01,-0.04]}, // Pompalı (on pump forend)
+    4:{r:[0.0,0.01,0.0],   l:[0.0,0.01,-0.06]}, // Tüfek
+    5:{r:[0.0,0.01,0.02],  l:[0.0,0.01,-0.09]}, // Keskin Nişancı / DMR
+  };
+
+  function syncHands(i){
+    const w=W[i];if(!w)return;
+    const hp=HAND_POS[w.b]||HAND_POS[4];
+    rHand.position.set(hp.r[0],hp.r[1],hp.r[2]);
+    if(hp.l){lHand.visible=true;lHand.position.set(hp.l[0],hp.l[1],hp.l[2]);}
+    else{lHand.visible=false;}
+    // Show melee grip tightly when holding knife/axe/karambit
+    _trigFinger.rotation.y=(w.b===0)?0.85:0.32;
+  }
+
+  const _origEquipH=equip;
+  equip=function(i){const r=_origEquipH(i);syncHands(i);return r;};
+  syncHands(typeof cur!=='undefined'?cur:1);
+
+  // Trigger finger squeezes smoothly when firing!
+  let _trigPull=0;
+  const _origShootH=shoot;
+  shoot=function(){
+    if(on&&W[cur]&&W[cur].b>0)_trigPull=1;
+    return _origShootH();
+  };
+
+  function handsTick(){
+    requestAnimationFrame(handsTick);
+    if(_trigPull>0.01){
+      _trigPull*=0.72;
+      _trigFinger.position.z=-0.028+_trigPull*0.022;
+      _trigFinger.rotation.x=-0.06-_trigPull*0.35;
+    }else{
+      _trigFinger.position.z=-0.028;
+      _trigFinger.rotation.x=-0.06;
+    }
+    // Keep hands hidden when zoomed into sniper scope
+    handsRoot.visible=!(typeof zoom!=='undefined'&&zoom&&W[cur]&&W[cur].z);
+  }
+  requestAnimationFrame(handsTick);
+})();
+
+
+
+// ===== sn5FingerLobbyPack: Crisp 5-Finger Articulated Hands on Lobby Hero =====
+(()=>{
+  if(typeof hero==='undefined'||!hero||!hero.core)return;
+
+  const _mGlove  =new T.MeshStandardMaterial({color:0x22262e,roughness:0.68,metalness:0.18});
+  const _mKnuckle=new T.MeshStandardMaterial({color:0x4b5363,roughness:0.36,metalness:0.72});
+  const _mSkin   =new T.MeshStandardMaterial({color:0xe2b18c,roughness:0.56,metalness:0.04});
+  const _mNail   =new T.MeshStandardMaterial({color:0xf4dcd0,roughness:0.3,metalness:0.05});
+
+  const bx=new T.BoxGeometry(1,1,1);
+  function addB(p,m,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
+    const o=new T.Mesh(bx,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);
+    if(rx||ry||rz)o.rotation.set(rx,ry,rz);p.add(o);return o;
+  }
+  function mkF(p,x,y,z,len,rad,rx,ry,rz,bend=-0.35){
+    const g=new T.Group();g.position.set(x,y,z);g.rotation.set(rx,ry,rz);
+    // Proximal phalanx
+    addB(g,_mSkin,0,0,-len*0.28,rad*2,rad*1.9,len*0.58);
+    // Knuckle crease ring
+    const tip=new T.Group();tip.position.set(0,0,-len*0.56);tip.rotation.x=bend;
+    // Distal phalanx + visible fingernail
+    addB(tip,_mSkin,0,0,-len*0.25,rad*1.82,rad*1.75,len*0.52);
+    addB(tip,_mNail,0,rad*0.86,-len*0.40,rad*1.2,rad*0.35,len*0.22);
+    g.add(tip);p.add(g);return g;
+  }
+
+  // Match exact gun transform inside hero.core
+  const q=new T.Quaternion().setFromUnitVectors(V(0,0,-1),V(.78,-.46,.4).normalize());
+  const c=V(0,1.25,.29);
+  const rig=new T.Group();
+  rig.name='snHero5Fingers';
+  rig.position.copy(c);
+  rig.quaternion.copy(q);
+
+  // ---- RIGHT HAND (Trigger Hand at local 0, -0.1, 0.11) ----
+  const rH=new T.Group();
+  rH.position.set(0,-0.085,0.10);
+  // Palm + fingerless glove + knuckle guard
+  addB(rH,_mGlove,-0.044,-0.015,0.008,0.040,0.088,0.072);
+  addB(rH,_mKnuckle,-0.064,0.006,-0.012,0.014,0.062,0.056);
+  // All 5 DISTINCT fingers!
+  // 1) Thumb (wrapped right/upper side)
+  mkF(rH, 0.012, 0.022, 0.002, 0.068, 0.012, 0.22, -0.58, 0.15, -0.25);
+  // 2) Index / TRIGGER FINGER (clearly extended forward across trigger!)
+  mkF(rH,-0.042, 0.028,-0.024, 0.095, 0.011,-0.05,  0.38, 0.00, -0.18);
+  // 3) Middle finger
+  mkF(rH,-0.032, 0.002,-0.022, 0.082, 0.011, 0.10,  0.88, 0.00, -0.45);
+  // 4) Ring finger
+  mkF(rH,-0.032,-0.022,-0.018, 0.076, 0.0105,0.12,  0.90, 0.00, -0.48);
+  // 5) Pinky finger
+  mkF(rH,-0.032,-0.045,-0.012, 0.064, 0.0095,0.14,  0.92, 0.00, -0.50);
+  rig.add(rH);
+
+  // ---- LEFT HAND (Support Hand at local 0, -0.07, -0.34) ----
+  const lH=new T.Group();
+  lH.position.set(0,-0.068,-0.34);
+  // Palm under handguard + glove + knuckle bar
+  addB(lH,_mGlove,0.018,-0.022,0.0,0.074,0.034,0.088);
+  addB(lH,_mKnuckle,0.052,-0.010,0.0,0.016,0.030,0.078);
+  // All 5 DISTINCT fingers!
+  // 1) Thumb (braced forward along outer rail)
+  mkF(lH, 0.046, 0.018, 0.010, 0.072, 0.012, 0.10, -0.16, 0.0, -0.20);
+  // 2) Index finger (curled up along left side of handguard)
+  mkF(lH,-0.026,-0.004,-0.034, 0.074, 0.0105,-1.28, 0.18, 0.0, -0.30);
+  // 3) Middle finger
+  mkF(lH,-0.028,-0.004,-0.010, 0.080, 0.011, -1.28, 0.18, 0.0, -0.30);
+  // 4) Ring finger
+  mkF(lH,-0.028,-0.004, 0.014, 0.076, 0.0105,-1.28, 0.18, 0.0, -0.30);
+  // 5) Pinky finger
+  mkF(lH,-0.026,-0.004, 0.036, 0.066, 0.0095,-1.28, 0.18, 0.0, -0.30);
+  rig.add(lH);
+
+  hero.core.add(rig);
+
+  // Also ensure the first-person right & left hands keep crisp spacing on all 5 fingers
+  const fpHands=typeof gun!=='undefined'?gun.getObjectByName('snFpsHands'):null;
+  if(fpHands){
+    fpHands.scale.set(1.06,1.06,1.06);
+  }
+})();
+
+
+
+// ===== snDetailPackNoBag: Blink/Breath, Brass Shells+Smoke, Bullet Decals, Reload Hand Anim, Radio/KneePads/DogTag =====
+(()=>{
+  // 1) LOBBY HERO: Eyelids (Blink), Radio + Antenna (with blinking green LED), Knee Pads, Chest Dog-Tag (NO BACKPACK)
+  let _lidL=null, _lidR=null, _radioLed=null, _blinkT=2.2, _blinkDur=0;
+  if(typeof hero!=='undefined'&&hero&&hero.core){
+    const mDark=new T.MeshStandardMaterial({color:0x1b2028,roughness:0.55,metalness:0.4});
+    const mMetal=new T.MeshStandardMaterial({color:0xc8d2de,roughness:0.22,metalness:0.95});
+    const mSkinLid=new T.MeshStandardMaterial({color:0xbd8866,roughness:0.65});
+    const mLed=new T.MeshBasicMaterial({color:0x44ff99});
+    const bx=new T.BoxGeometry(1,1,1);
+
+    // Eyelids attached to hero.head for natural blinking
+    if(hero.head){
+      _lidL=new T.Mesh(bx,mSkinLid);_lidL.position.set(-0.042,1.712,0.132);_lidL.scale.set(0.036,0.002,0.022);hero.head.add(_lidL);
+      _lidR=new T.Mesh(bx,mSkinLid);_lidR.position.set( 0.042,1.712,0.132);_lidR.scale.set(0.036,0.002,0.022);hero.head.add(_lidR);
+    }
+
+    // Tactical Shoulder Radio + Thin Whip Antenna + Blinking Green LED (no backpack!)
+    const rad=new T.Group();rad.position.set(-0.185,1.42,-0.02);
+    const rBody=new T.Mesh(bx,mDark);rBody.scale.set(0.055,0.125,0.05);rad.add(rBody);
+    const ant=new T.Mesh(new T.CylinderGeometry(0.004,0.006,0.28,6),mDark);
+    ant.position.set(0,0.20,-0.01);ant.rotation.x=-0.12;rad.add(ant);
+    _radioLed=new T.Mesh(new T.SphereGeometry(0.009,6,6),mLed);
+    _radioLed.position.set(0.022,0.048,0.028);rad.add(_radioLed);
+    hero.core.add(rad);
+
+    // Glinting Metallic Chest Dog-Tag & Name Badge
+    const tag=new T.Mesh(bx,mMetal);tag.position.set(-0.08,1.39,0.168);tag.scale.set(0.048,0.028,0.008);hero.core.add(tag);
+    const tag2=new T.Mesh(bx,mDark);tag2.position.set(-0.08,1.39,0.171);tag2.scale.set(0.036,0.008,0.004);hero.core.add(tag2);
+
+    // Reinforced Armored Knee Pads (left & right legs)
+    for(const sx of [-1,1]){
+      const pad=new T.Mesh(bx,mDark);pad.position.set(sx*0.15,0.535,0.118);pad.scale.set(0.11,0.12,0.038);hero.add(pad);
+      const rim=new T.Mesh(bx,mMetal);rim.position.set(sx*0.15,0.535,0.138);rim.scale.set(0.068,0.042,0.008);hero.add(rim);
+    }
+  }
+
+  // 2) BRASS SHELL EJECTION + CURLING MUZZLE SMOKE POOL
+  const _shells=[], _shellGeo=new T.CylinderGeometry(0.009,0.009,0.038,6);
+  const _shellMat=new T.MeshStandardMaterial({color:0xe2b24a,metalness:0.95,roughness:0.22});
+  const _mSmoke=[], _smkGeo=new T.SphereGeometry(0.045,6,6);
+  const _smkMat=new T.MeshBasicMaterial({color:0xdce3ec,transparent:true,opacity:0.32,depthWrite:false});
+
+  function ejectBrassShell(){
+    if(_shells.length>14){const old=_shells.shift();sc.remove(old.m);}
+    const m=new T.Mesh(_shellGeo,_shellMat);
+    const right=V(1,0,0).applyQuaternion(cam.quaternion);
+    const fwd=V(0,0,-1).applyQuaternion(cam.quaternion);
+    m.position.copy(cam.position).addScaledVector(right,0.22).addScaledVector(fwd,0.42).add(V(0,-0.12,0));
+    sc.add(m);
+    _shells.push({
+      m,
+      vx:right.x*(2.4+Math.random()*1.2)+fwd.x*0.4,
+      vy:1.6+Math.random()*0.9,
+      vz:right.z*(2.4+Math.random()*1.2)+fwd.z*0.4,
+      life:1.15
+    });
+  }
+  function emitSmokeWisp(){
+    if(_mSmoke.length>10){const old=_mSmoke.shift();sc.remove(old.m);}
+    const m=new T.Mesh(_smkGeo,_smkMat.clone());
+    const fwd=V(0,0,-1).applyQuaternion(cam.quaternion);
+    const right=V(1,0,0).applyQuaternion(cam.quaternion);
+    m.position.copy(cam.position).addScaledVector(fwd,0.95).addScaledVector(right,0.16).add(V(0,-0.14,0));
+    sc.add(m);
+    _mSmoke.push({m,vy:0.65+Math.random()*0.35,life:0.55});
+  }
+
+  // 3) BULLET HOLE DECALS & SPARKS ON WALLS (ring-buffer capped at 28)
+  const _decals=[], _decGeo=new T.CircleGeometry(0.055,8);
+  const _decMat=new T.MeshBasicMaterial({color:0x101216,transparent:true,opacity:0.72,depthWrite:false,side:T.DoubleSide});
+  const _rcWall=new T.Raycaster();
+  function leaveWallDecal(){
+    if(!walls||!mg||!mg.children.length)return;
+    _rcWall.setFromCamera(new T.Vector2(0,0),cam);
+    _rcWall.far=52;
+    const hits=_rcWall.intersectObjects(mg.children,true);
+    if(hits&&hits.length){
+      const h=hits[0];
+      if(!h.face)return;
+      if(_decals.length>=28){sc.remove(_decals.shift());}
+      const d=new T.Mesh(_decGeo,_decMat);
+      d.position.copy(h.point).addScaledVector(h.face.normal,0.015);
+      d.lookAt(h.point.clone().add(h.face.normal));
+      sc.add(d);_decals.push(d);
+      if(typeof burst==='function')burst(h.point,0xffd066,3);
+    }
+  }
+
+  // Hook shoot() to eject brass shells, emit smoke wisp, and leave wall bullet decals
+  const _origShootD=shoot;
+  shoot=function(){
+    const r=_origShootD();
+    if(on&&W[cur]&&W[cur].b>0){
+      ejectBrassShell();
+      emitSmokeWisp();
+      leaveWallDecal();
+    }
+    return r;
+  };
+
+  // 4) REALISTIC RELOAD HAND ANIMATION (pull mag down, push up, slap bolt!)
+  const fpHands=typeof gun!=='undefined'?gun.getObjectByName('snFpsHands'):null;
+  const _lHandRef=fpHands&&fpHands.children[1]?fpHands.children[1]:null;
+  let _lBaseY=_lHandRef?_lHandRef.position.y:0;
+  let _lBaseZ=_lHandRef?_lHandRef.position.z:0;
+  let _wasRel=0;
+
+  let _lastDT=performance.now();
+  function detailTick(now){
+    requestAnimationFrame(detailTick);
+    const dt=Math.min((now-_lastDT)/1000||0,0.05);_lastDT=now;
+    const t=now*0.001;
+
+    // Lobby hero breathing, gentle head glance, blinking, and radio LED pulse
+    if(typeof hero!=='undefined'&&hero&&hero.core){
+      if(!on&&$('menu')&&$('menu').style.display!=='none'){
+        hero.core.position.y=Math.sin(t*2.1)*0.012;
+        if(hero.head){
+          hero.head.rotation.y=Math.sin(t*0.75)*0.16;
+          hero.head.rotation.x=Math.sin(t*0.55)*0.04;
+        }
+        if(_lidL&&_lidR){
+          _blinkT-=dt;
+          if(_blinkT<=0){_blinkDur=0.14;_blinkT=2.6+Math.random()*2.8;}
+          if(_blinkDur>0){
+            _blinkDur-=dt;
+            _lidL.scale.y=_lidR.scale.y=0.026;
+          }else{
+            _lidL.scale.y=_lidR.scale.y=0.002;
+          }
+        }
+        if(_radioLed)_radioLed.visible=(Math.floor(t*2)%2===0);
+      }
+    }
+
+    // Brass shells physics
+    for(let i=_shells.length-1;i>=0;i--){
+      const s=_shells[i];s.life-=dt;
+      s.vy-=9.8*dt;
+      s.m.position.x+=s.vx*dt;s.m.position.y+=s.vy*dt;s.m.position.z+=s.vz*dt;
+      s.m.rotation.x+=18*dt;s.m.rotation.z+=14*dt;
+      if(s.m.position.y<0.02){s.m.position.y=0.02;s.vy*=-0.38;s.vx*=0.65;s.vz*=0.65;}
+      if(s.life<=0){sc.remove(s.m);_shells.splice(i,1);}
+    }
+
+    // Curling muzzle smoke wisps
+    for(let i=_mSmoke.length-1;i>=0;i--){
+      const w=_mSmoke[i];w.life-=dt;
+      w.m.position.y+=w.vy*dt;
+      w.m.position.x+=Math.sin(t*8+i)*0.18*dt;
+      w.m.scale.addScalar(dt*1.9);
+      w.m.material.opacity=Math.max(0,(w.life/0.55)*0.28);
+      if(w.life<=0){sc.remove(w.m);_mSmoke.splice(i,1);}
+    }
+
+    // Reload hand choreography
+    if(_lHandRef&&on){
+      const w=W[cur];const tot=(w&&w.rl)?w.rl:1.6;
+      if(rel>0){
+        if(!_wasRel){_lBaseY=_lHandRef.position.y;_lBaseZ=_lHandRef.position.z;_wasRel=1;}
+        const p=1-Math.min(1,rel/tot); // 0..1 progress
+        if(p<0.45){
+          const k=p/0.45;
+          _lHandRef.position.y=_lBaseY-k*0.18;
+          _lHandRef.position.z=_lBaseZ+k*0.10;
+        }else if(p<0.78){
+          const k=(p-0.45)/0.33;
+          _lHandRef.position.y=_lBaseY-(1-k)*0.18;
+          _lHandRef.position.z=_lBaseZ+(1-k)*0.10;
+        }else{
+          // Slap / rack slide forward & back
+          const k=Math.sin(((p-0.78)/0.22)*Math.PI);
+          _lHandRef.position.y=_lBaseY+k*0.04;
+          _lHandRef.position.z=_lBaseZ+k*0.09;
+        }
+      }else if(_wasRel){
+        _lHandRef.position.y=_lBaseY;
+        _lHandRef.position.z=_lBaseZ;
+        _wasRel=0;
+      }
+    }
+  }
+  requestAnimationFrame(detailTick);
+})();
+
+
 requestAnimationFrame(finalSuiteTick);
 requestAnimationFrame(lobbyTick);
 requestAnimationFrame(extraWorldTick);
