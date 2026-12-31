@@ -534,6 +534,36 @@ button,select,a,.mc,#nav button,#modes button,#maps button,#guns button,#snWeath
   -webkit-tap-highlight-color:transparent!important;
 }
 </style>
+
+<style id="sn-diff-css">
+#snDiffModal{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:rgba(5,10,18,.78);touch-action:manipulation}
+#snDiffBox{width:min(92vw,370px);background:linear-gradient(160deg,#111c2e,#0b1320);border:1.5px solid rgba(245,199,89,.65);border-radius:18px;padding:20px 18px 16px;text-align:center;box-shadow:0 20px 55px rgba(0,0,0,.65);color:#eef4fb;font-family:system-ui,-apple-system,sans-serif}
+#snDiffBox h3{margin:0 0 4px;font-size:19px;letter-spacing:.04em;color:#ffe291}
+#snDiffBox p{margin:0 0 14px;font-size:12px;color:#9eb3c9}
+.sn-diff-list{display:flex;flex-direction:column;gap:9px}
+.sn-diff-btn{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.16);background:rgba(20,32,52,.9);color:#eef4fb;cursor:pointer;text-align:left;touch-action:manipulation;transition:transform .08s,border-color .12s}
+.sn-diff-btn:active{transform:scale(.97)}
+.sn-diff-btn b{display:block;font-size:15px}
+.sn-diff-btn span{font-size:11px;color:#a9bdd1}
+.sn-diff-btn.d-easy{border-color:rgba(76,229,138,.45)}
+.sn-diff-btn.d-med{border-color:rgba(245,199,89,.5)}
+.sn-diff-btn.d-hard{border-color:rgba(255,92,92,.55)}
+.sn-diff-btn.sel{background:rgba(245,199,89,.16);box-shadow:0 0 0 1.5px rgba(245,199,89,.55)}
+#snDiffCancel{margin-top:11px;background:transparent;border:none;color:#8fa5bc;font-size:12px;cursor:pointer;padding:6px 12px;touch-action:manipulation}
+</style>
+<div id="snDiffModal">
+  <div id="snDiffBox">
+    <h3>ZORLUK SEÇ</h3>
+    <p>Botların ve düşmanların gücünü maç öncesi belirle</p>
+    <div class="sn-diff-list">
+      <button class="sn-diff-btn d-easy" data-d="easy"><div><b>🟢 Kolay</b><span>Rahat oyun · Yavaş ve az hasar</span></div><span>%60</span></button>
+      <button class="sn-diff-btn d-med" data-d="med"><div><b>🟡 Orta</b><span>Dengeli tempo · Standart botlar</span></div><span>%100</span></button>
+      <button class="sn-diff-btn d-hard" data-d="hard"><div><b>🔴 Zor</b><span>Hızlı, keskin ve zorlayıcı!</span></div><span>%145</span></button>
+    </div>
+    <button id="snDiffCancel">Vazgeç</button>
+  </div>
+</div>
+
 </head><body>
 <div class="u" id="hurt"></div>
 <div class="u" id="dmgDir"></div>
@@ -885,7 +915,7 @@ const limb=(x,y,l,w,m)=>{const j=new T.Group();j.position.set(x,y,0);B_(m,0,-l/2
 g.legs=[limb(-.15,.8,.74,.2,c),limb(.15,.8,.74,.2,c)];g.legs.forEach(l=>B_(black,0,-.4,.11,.19,.14,.05,l));g.arms=[limb(-.37,1.5,.6,.15,c),limb(.37,1.5,.6,.15,c)];
 g.arms.forEach((a,i)=>{a.rotation.x=-1.25;a.rotation.z=i?-.35:.35});B_(black,.06,1.3,.55,.08,.13,.75);return g}
 function round(){rd++;noLean();[...Z,...A,...nades,...drops].forEach(o=>sc.remove(o));Z=[];A=[];nades=[];drops=[];hp=100;gn=1;rt_=90;rel=0;W.forEach(w=>w.am=w.m);
-for(let i=0;i<($('mode').value==3?1:9);i++){const e=i<5,o=soldier(e?1:0);const sp=MAPS[map].sp||[37,-25,1];o.position.set((e?i-2:i-6.5)*6*sp[2],0,e?sp[1]:sp[0]);block(o.position,.5);o.hp=5;o.maxHp=5;o.dead=0;o.lane=i%3;o.step=e?1:-1;o.wi=e?0:6;o.flin=0;o.cd=1+R();o.ph=R()*7;o.side=R()<.5?1:-1;sc.add(o);(e?Z:A).push(o)}
+for(let i=0;i<($('mode').value==3?1:9);i++){const e=i<5,o=soldier(e?1:0);const sp=MAPS[map].sp||[37,-25,1];o.position.set((e?i-2:i-6.5)*6*sp[2],0,e?sp[1]:sp[0]);block(o.position,.5);o.hp=Math.max(2,Math.round(5*(window._snDiffHp||1)));o.maxHp=o.hp;o.dead=0;o.lane=i%3;o.step=e?1:-1;o.wi=e?0:6;o.flin=0;o.cd=1+R();o.ph=R()*7;o.side=R()<.5?1:-1;sc.add(o);(e?Z:A).push(o)}
 cam.position.set(0,1.7,(MAPS[map].sp||[36])[0]);ey=0;yaw=pitch=0;shop()}
 const eyeA=V(0,0,0),eyeB=V(0,0,0),lr=new T.Ray();
 function los(a,b){lr.origin.copy(a);lr.direction.copy(b).sub(a);const d=lr.direction.length();lr.direction.normalize();return !boxes.some(q=>lr.intersectBox(q,tmp)&&tmp.distanceTo(a)<d)}
@@ -917,7 +947,7 @@ let t,d=999;for(const c of list){const k=Math.hypot(c.v.x-o.position.x,c.v.z-o.p
 const dx=t.v.x-o.position.x,dz=t.v.z-o.position.z,see=d<30&&los(eyeA.set(o.position.x,1.5,o.position.z),eyeB.set(t.v.x,1.4,t.v.z));
 o.rotation.y=Math.atan2(dx,dz);o.cd-=dt;o.flin=Math.max(0,o.flin-dt);o.rotation.x=-o.flin;let w=0;
 if(see){if(o.cd<=0){o.cd=.7+R()*.7;const mz=tmp.set(o.position.x+dx/d*.9,1.35,o.position.z+dz/d*.9);burst(mz,0xffaa33,3);addTracer(mz,V(t.v.x,1.3,t.v.z),foe?0xff7755:0x77ddff);sfx(1500,.15,Math.min(.4,3/d));
-if(R()<.55-d*.012){if(t.q){t.q.hp-=1.5;t.q.flin=.15;if(t.q.hp<=0){t.q.dead=.001;addKF(foe?'Düşman → Takım':'Takım → Düşman')}}else{hp-=9;shake=.06;$('hurt').style.opacity=.8;showDmgDir(o.position);vib(30)}}}}
+if(R()<(window._snDiffAcc||.48)-d*.012){if(t.q){t.q.hp-=1.5*(foe?(window._snDiffDmg||.85):1);t.q.flin=.15;if(t.q.hp<=0){t.q.dead=.001;addKF(foe?'Düşman → Takım':'Takım → Düşman')}}else{hp-=(window._snDiffBotDmg||7);shake=.06;$('hurt').style.opacity=.8;showDmgDir(o.position);vib(30)}}}}
 else{o.ph+=dt*9;w=Math.sin(o.ph);const v=3*dt;let gx=dx,gz=dz;const wp=map==3?PATHS[o.lane][o.wi]:map==4&&PATHS4[o.lane][o.wi];if(wp){gx=wp[0]-o.position.x;gz=wp[1]-o.position.z;if(Math.hypot(gx,gz)<.7)o.wi+=o.step}const gl_=Math.hypot(gx,gz)||1;o.rotation.y=Math.atan2(gx,gz);
 o.position.x+=gx/gl_*v;o.position.z+=gz/gl_*v;if(block(o.position,.45)){o.position.x+=gz/gl_*o.side*v;o.position.z-=gx/gl_*o.side*v}
 const a=o.position.x+18,b=o.position.z+14,c=Math.hypot(a,b);if(!map&&c<4.2){o.position.x=-18+a/c*4.2+b/c*o.side*v;o.position.z=-14+b/c*4.2-a/c*o.side*v}if(R()<dt*.25)o.side*=-1}
@@ -954,7 +984,7 @@ g.legs=[limb(-.14,.75,.7,.11,p),limb(.14,.75,.7,.11,p)];g.arms=[limb(-.41,1.5,.6
 // oyun
 let Z=[],hp=100,ammo,score=0,wv=0,on=false,yaw=0,pitch=0,cool=0,rel=0,best=0,fire=false,mx=0,my=0,keys={};
 try{best=+localStorage.getItem('best')||0}catch(e){}
-function spawn(){wv++;for(let i=0;i<4+wv*2;i++){const z=zombie();z.position.set(R()*56-28,0,28+R()*12);if(cam.position.z>10)z.position.z=-28+R()*10;z.hp=3+(wv/3|0);z.maxHp=z.hp;z.sp=1.1+R()*.8+wv*.08;z.ph=R()*7;
+function spawn(){wv++;for(let i=0;i<4+wv*2;i++){const z=zombie();z.position.set(R()*56-28,0,28+R()*12);if(cam.position.z>10)z.position.z=-28+R()*10;z.hp=Math.max(1,Math.round((3+(wv/3|0))*(window._snDiffHp||1)));z.maxHp=z.hp;z.sp=(1.1+R()*.8+wv*.08)*(window._snDiffSpd||1);z.ph=R()*7;
 const boss=!i&&wv%5==0,q=R();if(boss){z.scale.setScalar(2);z.hp=80;z.maxHp=80;z.sp=1.2}else if(q<.2){z.scale.setScalar(.82);z.hp=2;z.maxHp=2;z.sp*=1.9}else if(q>.88){z.scale.setScalar(1.3);z.hp*=4;z.maxHp=z.hp;z.sp*=.7}if(map>=3){z.position.x*=.3;z.position.z=z.position.z>0?20+R()*4:-17+R()*3}z.dead=0;z.flin=0;z.side=R()<.5?1:-1;block(z.position,.5);sc.add(z);Z.push(z)}}
 function start(){[...Z,...A].forEach(z=>sc.remove(z));Z=[];A=[];hp=100;money=800;W.forEach((w,i)=>{w.own=true;w.am=w.m});score=0;wv=0;yaw=0;pitch=0;cool=rel=0;noLean();cam.position.set(0,1.7,12);on=true;[...nades,...drops,...shells,...decals].forEach(m=>sc.remove(m.m||m));nades=[];drops=[];shells=[];decals=[];gn=3;jy=vy=heads=ct=0;crouch=false;$('cr').style.background='';$('kf').innerHTML='';tleft=$('mode').value==1?120:0;gg=$('mode').value==5;ggIdx=0;equip(gg?GG_ORDER[0]:fav);net=$('mode').value==4;team=!net&&$('mode').value>=2&&$('mode').value<=3;rem={};frags=deaths=0;kb='';us=them=rd=0;$('menu').style.display='none';net?netSpawn():team?round():spawn()}
 $('go').onclick=()=>{$('pick').style.display='none';if($('mode').value==4&&!room){$('msg').textContent='Online bağlantı yok: claude.ai hesabıyla giriş yapıp sayfayı yenile.';return}try{ac=ac||new AudioContext()}catch(e){}if(hp>0&&$('go').textContent=='Devam et'){$('menu').style.display='none';on=true}else start()};
@@ -964,7 +994,7 @@ $('jmp').onpointerdown=jump;$('cr').onpointerdown=()=>{crouch=!crouch;$('cr').st
 $('aim').onpointerdown=()=>{if(zoom&&W[cur].z&&!zl){zl=1;setZoom(true)}else{zl=0;setZoom(!zoom)}};$('knf').onpointerdown=()=>{if(gg)return;let i=cur;do i=(i+1)%W.length;while(!W[i].own);equip(i)};
 function reload(){const w=W[cur];if(!rel&&w.b&&w.am<w.m){rel=w.rl;setZoom(false);sfx(3000,.15,.3)}}
 const ray=new T.Ray(),tmp=V(0,0,0),muzW=V(0,0,0);
-function shoot(){const w=W[cur];cool=w.t;if(!w.b){swing=.3;sfx(5000,.15,.25)}else{w.am--;flash.visible=true;flash.position.z=w.b==5?-1.05:w.b==1?-.34:-.88;flash.material.rotation=R()*6;fl.intensity=3;kick=(w.b==3||w.b==5||w.d>=4?.09:.035)*(w.att&&w.att.grip?.6:1);pitch+=kick*.25;sfx(w.b==1||w.b==2?2500:1200,w.b==5?.5:.2,w.att&&w.att.sus?.12:.5);vib(12);flash.getWorldPosition(muzW);spawnShell(muzW.clone().addScaledVector(cam.getWorldDirection(tmp),-.25),cam.getWorldDirection(tmp))}
+function shoot(){const w=W[cur];cool=w.t;if(!w.b){swing=.3;(window._snWpnSfx?window._snWpnSfx(0,false):sfx(5000,.15,.25))}else{w.am--;flash.visible=true;flash.position.z=w.b==5?-1.05:w.b==1?-.34:-.88;flash.material.rotation=R()*6;fl.intensity=3;kick=(w.b==3||w.b==5||w.d>=4?.09:.035)*(w.att&&w.att.grip?.6:1);pitch+=kick*.25;(window._snWpnSfx?window._snWpnSfx(cur,!!(w.att&&w.att.sus)):sfx(w.b==1||w.b==2?2500:1200,w.b==5?.5:.2,w.att&&w.att.sus?.12:.5));vib(12);flash.getWorldPosition(muzW);spawnShell(muzW.clone().addScaledVector(cam.getWorldDirection(tmp),-.25),cam.getWorldDirection(tmp))}
 for(let n=0;n<(w.k||1);n++){cam.getWorldDirection(ray.direction);ray.origin.copy(cam.position);const sp=w.k?.09:w.z&&!zoom?.08:w.b?(w.att&&w.att.grip?.007:.015):0;ray.direction.x+=(R()-.5)*sp;ray.direction.y+=(R()-.5)*sp;ray.direction.normalize();
 let hit,head,d=w.range||99;for(const b of boxes)if(ray.intersectBox(b,tmp))d=Math.min(d,tmp.distanceTo(cam.position));
 for(const z of Z){if(z.dead)continue;for(const [y,r,isH] of [[1.84,.3,1],[1.25,.48,0],[.6,.38,0]]){const k0=z.scale.y;tmp.set(z.position.x,y*k0,z.position.z);if(ray.distanceSqToPoint(tmp)<r*r*k0*k0){const k=tmp.distanceTo(cam.position);if(k<d){d=k;hit=z;head=isH}}}}
@@ -1113,7 +1143,7 @@ if((fire||keys.Space||($('auto').checked&&aimed()))&&cool<=0&&!rel){const w=W[cu
 let alive=0,targetZ=null;if(net)netTick(dt);else if(team)bots(dt);else for(const z of Z){if(z.dead){z.dead+=dt;z.rotation.x=-Math.min(1.55,z.dead*4);if(z.dead>1.5)z.position.y-=dt;if(z.dead>3){sc.remove(z);z.gone=1}continue}
 alive++;const dx=p.x-z.position.x,dz=p.z-z.position.z,d=Math.hypot(dx,dz);z.ph+=dt*z.sp*4;z.rotation.y=Math.atan2(dx,dz);
 z.flin=Math.max(0,z.flin-dt);z.rotation.x=-z.flin*1.8;if(d>1.1){z.position.x+=dx/d*z.sp*dt;z.position.z+=dz/d*z.sp*dt;if(block(z.position,.45)){z.position.x+=dz/d*z.side*z.sp*dt;z.position.z-=dx/d*z.side*z.sp*dt}const a=map?99:z.position.x+18,b=z.position.z+14,c=Math.hypot(a,b);if(c<4){z.position.x=-18+a/c*4+dt*b/c;z.position.z=-14+b/c*4-dt*a/c}}
-else{hp-=14*dt;shake=.04;if(R()<dt*2){sfx(500,.25,.7);showDmgDir(z.position);vib(20)}$('hurt').style.opacity=.7}
+else{hp-=14*(window._snDiffDmg||.85)*dt;shake=.04;if(R()<dt*2){sfx(500,.25,.7);showDmgDir(z.position);vib(20)}$('hurt').style.opacity=.7}
 const w=Math.sin(z.ph);z.legs[0].rotation.x=w*.55;z.legs[1].rotation.x=-w*.55;z.arms[0].rotation.x=-1.35+w*.2;z.arms[1].rotation.x=-1.35-w*.2;z.position.y=Math.abs(w)*.05}
 Z=Z.filter(z=>!z.gone);
 cam.getWorldDirection(ray.direction);ray.origin.copy(p);
@@ -4153,6 +4183,374 @@ function finalSuiteTick(){
     }
   }
   requestAnimationFrame(new5Tick);
+})();
+
+
+
+// ===== MATCH-START DIFFICULTY PICKER (Kolay / Orta / Zor) =====
+(()=>{
+  const PRESETS={
+    easy:{label:'Kolay',hp:0.72,spd:0.76,dmg:0.55,botDmg:4,acc:0.28},
+    med :{label:'Orta', hp:1.00,spd:0.96,dmg:0.85,botDmg:7,acc:0.46},
+    hard:{label:'Zor',  hp:1.40,spd:1.28,dmg:1.48,botDmg:13,acc:0.72}
+  };
+  let curDiff='med';
+  try{curDiff=localStorage.getItem('sn_diff')||'med';}catch(e){}
+  if(!PRESETS[curDiff])curDiff='med';
+
+  function applyDiff(d){
+    curDiff=PRESETS[d]?d:'med';
+    const p=PRESETS[curDiff];
+    window._snDiff=curDiff;
+    window._snDiffHp=p.hp;
+    window._snDiffSpd=p.spd;
+    window._snDiffDmg=p.dmg;
+    window._snDiffBotDmg=p.botDmg;
+    window._snDiffAcc=p.acc;
+    try{localStorage.setItem('sn_diff',curDiff);}catch(e){}
+    document.querySelectorAll('.sn-diff-btn').forEach(b=>b.classList.toggle('sel',b.dataset.d===curDiff));
+  }
+  applyDiff(curDiff);
+
+  const modal=$('snDiffModal');
+  let _diffChosen=false;
+
+  const _origStartDiff=start;
+  start=function(){
+    if(!_diffChosen&&modal){
+      applyDiff(curDiff);
+      modal.style.display='grid';
+      return;
+    }
+    _diffChosen=false;
+    _origStartDiff();
+    if(typeof announce==='function'&&curDiff==='hard'){
+      setTimeout(()=>announce('ZOR MOD · HAZIR OL!',true),500);
+    }
+  };
+
+  document.querySelectorAll('.sn-diff-btn').forEach(btn=>{
+    btn.onclick=()=>{
+      applyDiff(btn.dataset.d);
+      if(modal)modal.style.display='none';
+      _diffChosen=true;
+      start();
+    };
+  });
+  const cBtn=$('snDiffCancel');
+  if(cBtn)cBtn.onclick=()=>{if(modal)modal.style.display='none';};
+  if(modal)modal.onclick=e=>{if(e.target===modal)modal.style.display='none';};
+})();
+
+
+
+// ===== snRealWeaponsPack: Realistic Knife & Firearm 3D Detailing =====
+(()=>{
+  if(typeof W==='undefined'||!W.length)return;
+
+  // Lightweight shared procedural textures (128px, generated once)
+  function mkTex(sz, draw){
+    const c=document.createElement('canvas');c.width=c.height=sz;
+    draw(c.getContext('2d'),sz);
+    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t;
+  }
+  const _brushTex=mkTex(128,(g,s)=>{
+    g.fillStyle='#2a2f38';g.fillRect(0,0,s,s);
+    for(let i=0;i<240;i++){
+      const y=Math.random()*s, a=0.04+Math.random()*0.11;
+      g.fillStyle=`rgba(255,255,255,${a})`;g.fillRect(0,y,s,1);
+      g.fillStyle=`rgba(0,0,0,${a*0.9})`;g.fillRect(0,(y+2)%s,s,1);
+    }
+  });
+  const _gripTex=mkTex(64,(g,s)=>{
+    g.fillStyle='#1c1d20';g.fillRect(0,0,s,s);
+    g.strokeStyle='rgba(255,255,255,0.12)';g.lineWidth=1.5;
+    for(let i=-s;i<s*2;i+=8){
+      g.beginPath();g.moveTo(i,0);g.lineTo(i+s,s);g.stroke();
+      g.beginPath();g.moveTo(i+s,0);g.lineTo(i,s);g.stroke();
+    }
+  });
+  const _bladeTex=mkTex(128,(g,s)=>{
+    const gr=g.createLinearGradient(0,0,0,s);
+    gr.addColorStop(0,'#697380');gr.addColorStop(0.55,'#bcc7d4');gr.addColorStop(0.84,'#eef4fa');gr.addColorStop(1,'#ffffff');
+    g.fillStyle=gr;g.fillRect(0,0,s,s);
+    for(let i=0;i<90;i++){
+      g.fillStyle=`rgba(255,255,255,${0.06+Math.random()*0.1})`;
+      g.fillRect(Math.random()*s,0,1.5,s);
+    }
+  });
+
+  // Shared PBR materials
+  const mGunMetal=new T.MeshStandardMaterial({color:0x2b3038,map:_brushTex,metalness:0.9,roughness:0.28});
+  const mChrome  =new T.MeshStandardMaterial({color:0xd4dde8,metalness:1.0,roughness:0.14});
+  const mBlade   =new T.MeshStandardMaterial({color:0xdde5ee,map:_bladeTex,metalness:0.98,roughness:0.14});
+  const mBladeEdge=new T.MeshStandardMaterial({color:0xf4f8fc,metalness:1.0,roughness:0.06});
+  const mGrip    =new T.MeshStandardMaterial({color:0x202226,map:_gripTex,metalness:0.08,roughness:0.86});
+  const mBrass   =new T.MeshStandardMaterial({color:0xd4a44a,metalness:0.94,roughness:0.26});
+  const mShellRed=new T.MeshStandardMaterial({color:0xa81f1f,metalness:0.15,roughness:0.55});
+  const mDarkSlot=new T.MeshStandardMaterial({color:0x0c0e11,metalness:0.4,roughness:0.9});
+  const mNightDot=new T.MeshBasicMaterial({color:0x44ff99});
+  const mLaserDot=new T.MeshBasicMaterial({color:0xff2a2a});
+  const mLensGlass=new T.MeshStandardMaterial({color:0x1b4f78,emissive:0x0b2c4a,emissiveIntensity:0.65,metalness:0.9,roughness:0.05});
+
+  const bxG=new T.BoxGeometry(1,1,1);
+  function addP(parent,mat,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
+    const m=new T.Mesh(bxG,mat);
+    m.position.set(x,y,z);m.scale.set(sx,sy,sz);
+    if(rx||ry||rz)m.rotation.set(rx,ry,rz);
+    parent.add(m);return m;
+  }
+  function addC(parent,mat,x,y,z,r1,r2,len,rx=Math.PI/2,rz=0){
+    const m=new T.Mesh(new T.CylinderGeometry(r1,r2,len,10),mat);
+    m.position.set(x,y,z);m.rotation.set(rx,0,rz);
+    parent.add(m);return m;
+  }
+
+  // ---- W[0]: TACTICAL COMBAT KNIFE ----
+  if(W[0]&&W[0].g){
+    const g=W[0].g;
+    // Upgrade existing blade material to brushed satin steel
+    g.traverse(o=>{
+      if(o.isMesh&&o.material&&o.position.z<-0.15){o.material=mBlade;}
+    });
+    // Tapered clip-point false edge & razor cutting edge highlight
+    addP(g,mBladeEdge,0,-0.006,-0.255,0.006,0.011,0.31);
+    addP(g,mBladeEdge,0,0.018,-0.415,0.005,0.012,0.105,0.32,0,0);
+    // Fuller (dark blood groove) on both sides
+    addP(g,mDarkSlot,-0.007,0.036,-0.23,0.004,0.014,0.22);
+    addP(g,mDarkSlot, 0.007,0.036,-0.23,0.004,0.014,0.22);
+    // 4 spine saw teeth near guard
+    for(let i=0;i<4;i++) addP(g,mChrome,0,0.068,-0.13-i*0.022,0.009,0.012,0.011,0.45,0,0);
+    // Chamfered steel crossguard + brass spacer ring
+    addP(g,mGunMetal,0,0.024,-0.082,0.048,0.135,0.022);
+    addP(g,mBrass,0,0.018,-0.066,0.044,0.072,0.01);
+    // Ribbed tactical grip rings (4 finger grooves)
+    for(let i=0;i<4;i++) addP(g,mGrip,0,0.004,-0.042+i*0.028,0.052,0.064,0.018);
+    // Glass-breaker steel pommel cap + lanyard ring
+    addP(g,mChrome,0,0.004,0.076,0.044,0.054,0.026);
+    addP(g,mChrome,0,0.004,0.098,0.018,0.028,0.018,0.4,0,0);
+  }
+
+  // ---- W[1]: TABANCA (Tactical Pistol) ----
+  if(W[1]&&W[1].g){
+    const g=W[1].g;
+    // Slide rear serrations (both sides)
+    for(let i=0;i<5;i++){
+      const z=-0.02-i*0.016;
+      addP(g,mDarkSlot,-0.034,0.046,z,0.004,0.048,0.007);
+      addP(g,mDarkSlot, 0.034,0.046,z,0.004,0.048,0.007);
+    }
+    // Chrome barrel hood peeking inside ejection port + green night sight dots
+    addP(g,mChrome,0.012,0.068,-0.11,0.038,0.018,0.075);
+    addP(g,mNightDot,0,0.095,-0.258,0.009,0.009,0.009);
+    addP(g,mNightDot,-0.018,0.092,0.02,0.007,0.007,0.007);
+    addP(g,mNightDot, 0.018,0.092,0.02,0.007,0.007,0.007);
+    // Flared magwell baseplate & textured grip panel
+    addP(g,mGunMetal,0,-0.20,0.038,0.066,0.018,0.096);
+    addP(g,mGrip,-0.031,-0.11,0.02,0.008,0.11,0.062);
+    addP(g,mGrip, 0.031,-0.11,0.02,0.008,0.11,0.062);
+    // Tactical under-barrel pin
+    addC(g,mBrass,0,-0.012,-0.19,0.006,0.006,0.064,0,Math.PI/2);
+  }
+
+  // ---- W[2]: SMG ----
+  if(W[2]&&W[2].g){
+    const g=W[2].g;
+    // Perforated cooling slots
+    for(let i=0;i<4;i++){
+      addP(g,mDarkSlot,-0.038,0.04,-0.18-i*0.048,0.006,0.018,0.028);
+      addP(g,mDarkSlot, 0.038,0.04,-0.18-i*0.048,0.006,0.018,0.028);
+    }
+    // Side laser module + red lens
+    addP(g,mGunMetal,0.048,0.028,-0.29,0.024,0.028,0.085);
+    addP(g,mLaserDot,0.048,0.028,-0.334,0.012,0.012,0.006);
+    // Ribbed magazine & brass charging bolt
+    for(let i=0;i<3;i++) addP(g,mGunMetal,0,-0.10-i*0.035,-0.18,0.038,0.01,0.056);
+    addC(g,mChrome,-0.042,0.062,-0.12,0.008,0.008,0.032,0,Math.PI/2);
+    // Chamfered muzzle brake collar
+    addC(g,mChrome,0,0.038,-0.45,0.02,0.018,0.04);
+  }
+
+  // ---- W[3]: POMPALI (Tactical Shotgun) ----
+  if(W[3]&&W[3].g){
+    const g=W[3].g;
+    // Ventilated top rib + brass bead sight
+    addP(g,mGunMetal,0,0.084,-0.38,0.018,0.012,0.48);
+    addC(g,mBrass,0,0.095,-0.61,0.008,0.008,0.014,0,0);
+    // 5 ribbed grooves on pump forend
+    for(let i=0;i<5;i++) addP(g,mGrip,0,-0.018,-0.30-i*0.026,0.078,0.056,0.014);
+    // Side-saddle shell holder with 4 red/brass shotgun shells!
+    addP(g,mDarkSlot,-0.045,0.032,-0.11,0.012,0.058,0.18);
+    for(let i=0;i<4;i++){
+      const z=-0.045-i*0.042;
+      addC(g,mShellRed,-0.054,0.032,z,0.011,0.011,0.042,0,0);
+      addC(g,mBrass,-0.054,0.010,z,0.0115,0.0115,0.012,0,0);
+    }
+    // Silver ejection port plate
+    addP(g,mChrome,0.041,0.044,-0.09,0.006,0.032,0.11);
+  }
+
+  // ---- W[4]: TÜFEK (Assault Rifle) ----
+  if(W[4]&&W[4].g){
+    const g=W[4].g;
+    // Picatinny top rail teeth
+    for(let i=0;i<8;i++) addP(g,mGunMetal,0,0.096,-0.04-i*0.044,0.032,0.012,0.024);
+    // Brass ejection port cover & charging handle
+    addP(g,mBrass,0.038,0.052,-0.11,0.008,0.028,0.092);
+    addC(g,mChrome,0.042,0.072,-0.02,0.007,0.007,0.038,0,Math.PI/2);
+    // Magazine window with subtle brass rounds glimpse
+    addP(g,mBrass,0.022,-0.115,-0.19,0.004,0.052,0.018);
+    addP(g,mBrass,-0.022,-0.115,-0.19,0.004,0.052,0.018);
+    // Tactical vertical foregrip
+    addC(g,mGrip,0,-0.075,-0.34,0.019,0.017,0.115,0,0);
+    // Pronged flash hider muzzle tip
+    addC(g,mChrome,0,0.045,-0.66,0.018,0.014,0.055);
+    addP(g,mDarkSlot,0,0.045,-0.692,0.016,0.016,0.01);
+  }
+
+  // ---- W[5]: KESKİN NİŞANCI (Heavy Sniper Rifle) ----
+  if(W[5]&&W[5].g){
+    const g=W[5].g;
+    // Scope elevation & windage turret knobs + blue-glint objective lens
+    addC(g,mGunMetal,0,0.175,-0.13,0.018,0.018,0.034,0,0);
+    addC(g,mGunMetal,0.044,0.135,-0.13,0.018,0.018,0.034,0,Math.PI/2);
+    addC(g,mLensGlass,0,0.135,-0.345,0.031,0.031,0.01);
+    // Steel bolt handle & knob on right side
+    addC(g,mChrome,0.056,0.048,-0.01,0.007,0.007,0.068,0,Math.PI/2);
+    const knob=new T.Mesh(new T.SphereGeometry(0.016,10,8),mChrome);
+    knob.position.set(0.092,0.048,-0.01);g.add(knob);
+    // Twin-baffle heavy muzzle brake
+    addP(g,mGunMetal,0,0.045,-0.88,0.046,0.042,0.088);
+    addP(g,mDarkSlot,0,0.045,-0.86,0.05,0.022,0.02);
+    addP(g,mDarkSlot,0,0.045,-0.90,0.05,0.022,0.02);
+    // Folded bipod legs under forend
+    addC(g,mGunMetal,-0.038,-0.015,-0.52,0.008,0.008,0.22);
+    addC(g,mGunMetal, 0.038,-0.015,-0.52,0.008,0.008,0.22);
+    // Padded cheek rest on stock
+    addP(g,mGrip,0,0.072,0.16,0.046,0.034,0.16);
+  }
+
+  // Clear Armory preview cache once so updated models show immediately
+  if(typeof _pvCache!=='undefined'&&_pvCache){
+    Object.keys(_pvCache).forEach(k=>delete _pvCache[k]);
+  }
+})();
+
+
+
+// ===== snRealSfxPack: Realistic Layered Web Audio Weapon Sounds =====
+(()=>{
+  let _comp=null, _noiseBuf=null;
+  function ensureBus(){
+    if(!ac)return null;
+    if(ac.state==='suspended')ac.resume().catch(()=>{});
+    if(!_comp){
+      _comp=ac.createDynamicsCompressor();
+      _comp.threshold.value=-14;
+      _comp.knee.value=12;
+      _comp.ratio.value=4;
+      _comp.attack.value=0.002;
+      _comp.release.value=0.18;
+      _comp.connect(ac.destination);
+    }
+    if(!_noiseBuf){
+      const len=Math.floor(ac.sampleRate*1.2);
+      _noiseBuf=ac.createBuffer(1,len,ac.sampleRate);
+      const d=_noiseBuf.getChannelData(0);
+      for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    }
+    return _comp;
+  }
+
+  function noiseBurst(bus,t0,dur,freq,q,type,gainPeak,decayExp=2.6){
+    const s=ac.createBufferSource();s.buffer=_noiseBuf;
+    const f=ac.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(freq,t0);f.Q.value=q;
+    const g=ac.createGain();
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.linearRampToValueAtTime(gainPeak,t0+0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    s.connect(f);f.connect(g);g.connect(bus);
+    s.start(t0,Math.random()*0.4,dur+0.02);
+  }
+
+  function bodyPunch(bus,t0,fStart,fEnd,dur,gainPeak,wave='triangle'){
+    const o=ac.createOscillator();o.type=wave;
+    o.frequency.setValueAtTime(fStart,t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20,fEnd),t0+dur);
+    const g=ac.createGain();
+    g.gain.setValueAtTime(gainPeak,t0);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g);g.connect(bus);
+    o.start(t0);o.stop(t0+dur+0.01);
+  }
+
+  function metalClick(bus,t0,freq,gainPeak=0.14){
+    noiseBurst(bus,t0,0.032,freq,2.4,'bandpass',gainPeak);
+    bodyPunch(bus,t0,freq*0.7,freq*0.45,0.028,gainPeak*0.5,'square');
+  }
+
+  window._snWpnSfx=function(idx,silenced){
+    if(!$('snd')||!$('snd').checked)return;
+    const bus=ensureBus();if(!bus)return;
+    const t=ac.currentTime;
+    const j=0.95+Math.random()*0.1; // subtle natural pitch variation
+
+    if(idx===0){
+      // Bıçak: crisp air whoosh + metallic shimmer
+      noiseBurst(bus,t,0.13,2600*j,1.4,'bandpass',0.28);
+      noiseBurst(bus,t+0.02,0.09,5200*j,2.5,'highpass',0.14);
+      return;
+    }
+
+    if(silenced){
+      // Susturuculu (muffled tight thwip + bolt click)
+      bodyPunch(bus,t,190*j,65,0.06,0.28,'sine');
+      noiseBurst(bus,t,0.065,1650*j,1.8,'bandpass',0.20);
+      metalClick(bus,t+0.045,3200*j,0.08);
+      return;
+    }
+
+    if(idx===1){
+      // Tabanca: snappy crack + tight punch + slide snap
+      bodyPunch(bus,t,185*j,52,0.09,0.52,'triangle');
+      noiseBurst(bus,t,0.085,1550*j,0.9,'bandpass',0.58);
+      noiseBurst(bus,t,0.19,900*j,0.6,'lowpass',0.30);
+      metalClick(bus,t+0.055,3400*j,0.10);
+    }else if(idx===2){
+      // SMG: fast tight tactical pop
+      bodyPunch(bus,t,215*j,68,0.065,0.38,'triangle');
+      noiseBurst(bus,t,0.068,2100*j,1.0,'bandpass',0.46);
+      noiseBurst(bus,t,0.11,1100*j,0.7,'lowpass',0.22);
+      metalClick(bus,t+0.032,3800*j,0.07);
+    }else if(idx===3){
+      // Pompalı: booming chest thump + wide roar + echo + pump rack-clack!
+      bodyPunch(bus,t,135*j,34,0.22,0.82,'sine');
+      noiseBurst(bus,t,0.24,620*j,0.55,'bandpass',0.85);
+      noiseBurst(bus,t,0.38,1800*j,0.45,'lowpass',0.48);
+      noiseBurst(bus,t+0.14,0.42,500*j,0.5,'lowpass',0.18); // echo tail
+      // Pump rack-clack ("chk-chk")
+      metalClick(bus,t+0.33,2100*j,0.16);
+      metalClick(bus,t+0.44,2950*j,0.19);
+    }else if(idx===4){
+      // Tüfek: supersonic crack + punchy mid-low body + bolt return
+      bodyPunch(bus,t,155*j,46,0.12,0.62,'triangle');
+      noiseBurst(bus,t,0.11,1250*j,0.75,'bandpass',0.68);
+      noiseBurst(bus,t,0.24,2600*j,0.55,'lowpass',0.38);
+      noiseBurst(bus,t+0.09,0.28,650*j,0.5,'lowpass',0.16); // outdoor tail
+      metalClick(bus,t+0.06,3100*j,0.09);
+    }else if(idx===5){
+      // Keskin Nişancı: thunderous boom + sharp crack + canyon echo + casing ping
+      bodyPunch(bus,t,118*j,28,0.28,0.92,'sine');
+      bodyPunch(bus,t,260*j,62,0.11,0.48,'sawtooth');
+      noiseBurst(bus,t,0.18,1450*j,0.6,'bandpass',0.88);
+      noiseBurst(bus,t,0.62,900*j,0.45,'lowpass',0.45);
+      noiseBurst(bus,t+0.24,0.75,480*j,0.4,'lowpass',0.22); // canyon echo
+      // Distant shell ping
+      bodyPunch(bus,t+0.55,3900*j,3650*j,0.09,0.045,'sine');
+    }else{
+      noiseBurst(bus,t,0.14,1300*j,0.7,'lowpass',0.48);
+    }
+  };
 })();
 
 
